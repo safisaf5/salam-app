@@ -21,7 +21,13 @@ Les fichiers sont dans [la dernière version](https://github.com/safisaf5/salam-
 
 ### Android
 
-Le fichier Android est prêt, mais il attend sa signature définitive. Il sera ajouté ici ensuite. Il faudra Android 7 ou plus, sur un téléphone arm64.
+Il faut Android 7 ou plus, sur un téléphone arm64 (presque tous depuis 2017).
+
+1. Télécharge `Salam-1.2.0.apk` depuis le téléphone.
+2. Ouvre le fichier. Android demande la permission d'installer des apps depuis ton navigateur : accepte.
+3. Au Brésil, en Indonésie, à Singapour et en Thaïlande, Android refuse maintenant les apps dont l'auteur n'est pas enregistré chez Google. Passe alors par un ordinateur : `adb install Salam-1.2.0.apk`.
+
+Si tu avais une version d'essai (1.1.0 ou avant), fais une sauvegarde dans l'app et désinstalle-la d'abord. Sinon Android refuse la nouvelle.
 
 ### iPhone et iPad
 
@@ -34,7 +40,7 @@ Il faut iOS 16.4 ou plus et un ordinateur.
 Compare l'empreinte du fichier avec celle de `SHA256SUMS.txt`, dans la même version :
 
 ```bash
-shasum -a 256 Salam-1.2.0-non-signee.ipa
+shasum -a 256 Salam-1.2.0.apk
 ```
 
 ## Premier lancement
