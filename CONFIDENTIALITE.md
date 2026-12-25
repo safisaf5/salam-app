@@ -1,6 +1,6 @@
 # Confidentialité de Salam
 
-Dernière mise à jour : 23 décembre 2026.
+Dernière mise à jour : 25 décembre 2026.
 
 Salam écoute une récitation du Coran et montre les mots à reprendre. Tout le calcul se fait sur le téléphone.
 
@@ -14,7 +14,7 @@ Salam ne demande ni nom ni adresse. Elle n’a ni publicité, ni outil de statis
 
 ## Ce que l’app va chercher sur Internet
 
-Les polices du Coran, les pages du mushaf et les récitations que tu écoutes. Les sites qui les fournissent (Complexe du roi Fahd, Quran Foundation, Google Fonts, EveryAyah, GitHub, Hugging Face) voient alors l’adresse IP du téléphone, comme pour une page web. Ils ne reçoivent ni ta voix ni tes résultats.
+Les polices du Coran, les pages du mushaf et les récitations que tu écoutes. Les sites qui les fournissent (Complexe du roi Fahd, Quran Foundation, QuranicAudio, Google Fonts, EveryAyah, GitHub, Hugging Face) voient alors l’adresse IP du téléphone, comme pour une page web. Ils ne reçoivent ni ta voix ni tes résultats.
 
 ## Ce que tu envoies toi-même
 

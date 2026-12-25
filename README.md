@@ -11,7 +11,7 @@ Salam écoute ta récitation du Coran et te montre les mots à reprendre. Hafs e
 
 Tu touches le micro et tu récites. Les mots justes passent en bleu, les fautes en rouge : touche un mot rouge pour réécouter ta voix et lire ce qui était attendu. Ta voix est analysée sur le téléphone, elle n'est envoyée nulle part.
 
-Dans l'app aussi : le par cœur avec texte caché et révisions espacées, le suivi d'une prière rak'a par rak'a, le mushaf de Médine et le mushaf Warsh page par page, la traduction de Muhammad Hamidullah, 201 récits du Coran.
+Dans l'app aussi : le par cœur avec texte caché et révisions espacées, le suivi d'une prière rak'a par rak'a, le mushaf de Médine et le mushaf Warsh page par page, la traduction de Muhammad Hamidullah, le Tafsir d'Ibn Kathir en français (traduction nouvelle, abrégée, pas encore relue par un savant), 201 récits du Coran.
 
 **Salam se trompe parfois.** C'est un modèle d'intelligence artificielle : il laisse passer des fautes et en signale qui n'en sont pas. Un madd trop court passe souvent sans remarque au dernier mot d'un verset. Il ne remplace pas un professeur qualifié.
 
@@ -23,9 +23,9 @@ Les fichiers sont dans [la dernière version](https://github.com/safisaf5/salam-
 
 Il faut Android 7 ou plus, sur un téléphone arm64 (presque tous depuis 2017).
 
-1. Télécharge `Salam-1.2.6.apk` depuis le téléphone.
+1. Télécharge `Salam-1.2.7.apk` depuis le téléphone.
 2. Ouvre le fichier. Android demande la permission d'installer des apps depuis ton navigateur : accepte.
-3. Au Brésil, en Indonésie, à Singapour et en Thaïlande, Android refuse maintenant les apps dont l'auteur n'est pas enregistré chez Google. Passe alors par un ordinateur : `adb install Salam-1.2.6.apk`.
+3. Au Brésil, en Indonésie, à Singapour et en Thaïlande, Android refuse maintenant les apps dont l'auteur n'est pas enregistré chez Google. Passe alors par un ordinateur : `adb install Salam-1.2.7.apk`.
 
 Si tu avais une version d'essai (1.1.0 ou avant), fais une sauvegarde dans l'app et désinstalle-la d'abord. Sinon Android refuse la nouvelle.
 
@@ -40,7 +40,7 @@ Il faut iOS 16.4 ou plus et un ordinateur.
 Compare l'empreinte du fichier avec celle de `SHA256SUMS.txt`, dans la même version :
 
 ```bash
-shasum -a 256 Salam-1.2.6.apk
+shasum -a 256 Salam-1.2.7.apk
 ```
 
 ## Premier lancement

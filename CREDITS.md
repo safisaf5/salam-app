@@ -31,6 +31,7 @@ Elles ne sont pas dans l’app : elles sont lues depuis ces sites quand tu touch
 | Source | Ce que l’app en utilise | Licence |
 |---|---|---|
 | [Quran Foundation](https://quran.foundation) | Voix en Hafs et minutage des mots : Al-Husary, As-Sudais, Ash-Shuraym, Al-Afasy, Al-Minshawy, Abdul-Basit, Ash-Shatri. Données fournies par Quran Foundation (quran.com). | Conditions de Quran Foundation |
+| [quran-align](https://github.com/cpfair/quran-align) | Collin Fair, © 2016. Minutage des mots des voix en Hafs, avec des corrections de Quran Foundation. | Creative Commons BY 4.0 |
 | [EveryAyah](https://everyayah.com) | Voix en Warsh : Abdul-Basit, Ad-Dosary, Al-Jazaery. | Le site ne publie pas de conditions |
 
 ## Reconnaissance de la récitation
@@ -49,6 +50,7 @@ Elles ne sont pas dans l’app : elles sont lues depuis ces sites quand tu touch
 
 | Source | Ce que l’app en utilise | Licence |
 |---|---|---|
+| [Tafsir d’Ibn Kathir](https://quran.com/fr/1:1/tafsirs/ar-tafsir-ibn-kathir) | Tafsir al-Qur’an al-ʿAzim, d’Ismaʿil ibn Kathir (mort en 1373), dans le domaine public. Traduction nouvelle en français, faite depuis l’arabe et abrégée, versets compris. Elle n’a pas encore été relue par un savant. | Salam |
 | [Récits et leçons](https://arabic101.org) | Écrits pour Salam. Les récits suivent le Coran et le commentaire d’Ibn Kathir ; une note signale ce qui vient d’avis ou de récits rapportés. Les sujets des leçons sont ceux des affiches d’Arabic101, avec d’autres textes. | Salam |
 | Dessins des récits | Images générées par ordinateur pour Salam : des animaux, des objets et des lieux, jamais de personnage. | Salam |
 
