@@ -1,58 +1,67 @@
 # Salam
 
-Salam écoute ta récitation du Coran et te montre les mots à reprendre. Hafs et Warsh, sur iPhone et Android, gratuit et sans publicité.
+Salam listens to you reciting the Quran and shows the words to fix. Hafs and Warsh, on iPhone and Android, free, no ads. The app itself is in French.
 
 <p>
-  <img src="captures/recitation.png" width="200" alt="Al-Fatiha après une récitation : les mots justes en bleu">
-  <img src="captures/faute.png" width="200" alt="Une faute ouverte : ce qui était attendu et ce qui a été entendu">
-  <img src="captures/livre.png" width="200" alt="Une page du mushaf de Médine">
-  <img src="captures/warsh.png" width="200" alt="Al-Fatiha récitée en Warsh">
+  <img src="captures/recitation.png" width="180" alt="Al-Fatiha after a recitation: correct words in blue">
+  <img src="captures/faute.png" width="180" alt="An open mistake: what was expected and what was heard">
+  <img src="captures/memoriser.png" width="180" alt="Memorization tips for Al-Kahf">
+  <img src="captures/histoires.png" width="180" alt="The stories space">
+  <img src="captures/livre.png" width="180" alt="A page of the Madinah mushaf">
 </p>
 
-Tu touches le micro et tu récites. Les mots justes passent en bleu, les fautes en rouge : touche un mot rouge pour réécouter ta voix et lire ce qui était attendu. Ta voix est analysée sur le téléphone, elle n'est envoyée nulle part.
+Tap the microphone and recite. Correct words turn blue, mistakes turn red. Tap a red word to hear yourself and read what was expected. Your voice is analysed on the phone and is never sent anywhere.
 
-Dans l'app aussi : le par cœur avec texte caché et révisions espacées, le suivi d'une prière rak'a par rak'a, le mushaf de Médine et le mushaf Warsh page par page, la traduction de Muhammad Hamidullah, le Tafsir d'Ibn Kathir en français (traduction nouvelle, abrégée, pas encore relue par un savant), 201 récits du Coran.
+Also in the app:
 
-**Salam se trompe parfois.** C'est un modèle d'intelligence artificielle : il laisse passer des fautes et en signale qui n'en sont pas. Un madd trop court passe souvent sans remarque au dernier mot d'un verset. Il ne remplace pas un professeur qualifié.
+- memorization: hidden text, spaced reviews, exercises, and tips made for each surah;
+- prayer mode, rak'a by rak'a;
+- the Madinah mushaf and the Warsh mushaf, page by page;
+- French translation (Muhammad Hamidullah) and Tafsir Ibn Kathir in French (new, abridged translation, not yet reviewed by a scholar);
+- 201 stories and parables, with their passages;
+- your own recording of the Quran, verse by verse;
+- maqams, as a trial feature that is off by default.
 
-## Installer
+**Salam makes mistakes.** It is a machine learning model: it misses some errors and flags some words that are correct. A madd that is too short often goes unnoticed on the last word of a verse. It does not replace a qualified teacher.
 
-Les fichiers sont dans [la dernière version](https://github.com/safisaf5/salam-app/releases/latest).
+## Install
+
+The files are in the [latest release](https://github.com/safisaf5/salam-app/releases/latest).
 
 ### Android
 
-Il faut Android 7 ou plus, sur un téléphone arm64 (presque tous depuis 2017).
+You need Android 7 or later on an arm64 phone (almost all phones since 2017).
 
-1. Télécharge `Salam-1.2.7.apk` depuis le téléphone.
-2. Ouvre le fichier. Android demande la permission d'installer des apps depuis ton navigateur : accepte.
-3. Au Brésil, en Indonésie, à Singapour et en Thaïlande, Android refuse maintenant les apps dont l'auteur n'est pas enregistré chez Google. Passe alors par un ordinateur : `adb install Salam-1.2.7.apk`.
+1. Download `Salam-1.2.8.apk` on the phone.
+2. Open the file. Android asks for permission to install apps from your browser: accept.
+3. In Brazil, Indonesia, Singapore and Thailand, Android now refuses apps whose author is not registered with Google. Use a computer instead: `adb install Salam-1.2.8.apk`.
 
-Si tu avais une version d'essai (1.1.0 ou avant), fais une sauvegarde dans l'app et désinstalle-la d'abord. Sinon Android refuse la nouvelle.
+If you had a test version (1.1.0 or earlier), make a backup in the app and uninstall it first. Otherwise Android refuses the new one.
 
-### iPhone et iPad
+### iPhone and iPad
 
-Il faut iOS 16.4 ou plus et un ordinateur.
+You need iOS 16.4 or later, and a computer.
 
-**L'IPA n'est pas signée.** Un iPhone la refuse telle quelle : tu dois la signer avec ton propre identifiant Apple, par exemple avec [Sideloadly](https://sideloadly.io) ou [AltStore](https://altstore.io). Avec un identifiant gratuit, la signature tient 7 jours, puis il faut recommencer. Le widget peut ne pas marcher avec un identifiant gratuit.
+**The IPA is not signed.** An iPhone refuses it as it is: sign it with your own Apple ID, for example with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). With a free Apple ID the signature lasts 7 days, then you sign again. The widget may not work with a free Apple ID.
 
-### Vérifier le fichier
+### Check the file
 
-Compare l'empreinte du fichier avec celle de `SHA256SUMS.txt`, dans la même version :
+Compare the checksum with `SHA256SUMS.txt` in the same release:
 
 ```bash
-shasum -a 256 Salam-1.2.7.apk
+shasum -a 256 Salam-1.2.8.apk
 ```
 
-## Premier lancement
+## First launch
 
-Garde une connexion la première fois : l'app télécharge les polices du Coran. Ensuite, réciter et être corrigé marche hors ligne. Pour lire tout le mushaf sans connexion : Réglages, Mise en page, Livre, « Télécharger tout le mushaf » (environ 190 Mo).
+Stay online the first time: the app downloads the Quran fonts. After that, reciting and being corrected works offline. To read the whole mushaf offline: Réglages, Mise en page, Livre, « Télécharger tout le mushaf » (about 190 MB).
 
-## Droits
+## Rights and privacy
 
-Textes, polices, voix, modèles et logiciels : [CREDITS.md](CREDITS.md). Ce que l'app fait de tes données : [CONFIDENTIALITE.md](CONFIDENTIALITE.md).
+Texts, fonts, voices, models and software: [CREDITS.md](CREDITS.md). What the app does with your data: [PRIVACY.md](PRIVACY.md).
 
-L'app est gratuite et doit le rester sous cette forme : plusieurs sources interdisent un usage commercial. Tu peux l'installer et donner le fichier tel quel. Le code source n'est pas public.
+The app is free and must stay free in this form: several sources forbid commercial use. You may install it and share the file as it is. The source code is not public.
 
-## Un problème ?
+## A problem?
 
-[Ouvre un message](https://github.com/safisaf5/salam-app/issues) avec le modèle du téléphone, la sourate et ce que tu attendais. N'y mets pas d'enregistrement de ta voix : les messages sont publics.
+[Open an issue](https://github.com/safisaf5/salam-app/issues) with your phone model, the surah, and what you expected. Do not attach a recording of your voice: issues are public.
