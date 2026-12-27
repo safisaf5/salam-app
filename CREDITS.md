@@ -4,7 +4,7 @@ Salam corrects with an artificial intelligence model, which can be wrong. It hel
 
 <p dir="rtl">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>
 
-Salam is free, with no ads and no purchases. Several sources allow non-commercial use only: the French translation, and some of the recitations used to train the models.
+Salam is free, with no ads and no purchases. Several sources allow non-commercial use only: the French translation, and some of the recitations used to train the models. You may use and share the app and its texts. Selling them is not allowed.
 
 ## Quran text
 
@@ -53,9 +53,10 @@ They are not in the app: they are played from these sites when you tap « Écout
 
 | Source | What the app uses | Licence |
 |---|---|---|
-| [Tafsir Ibn Kathir](https://quran.com/fr/1:1/tafsirs/ar-tafsir-ibn-kathir) | Tafsir al-Qur’an al-ʿAzim, by Ismaʿil ibn Kathir (died 1373), in the public domain. A new French translation, made from the Arabic and abridged, verses included. It has not yet been reviewed by a scholar. | Salam |
-| [Stories and lessons](https://arabic101.org) | Written for Salam. The stories follow the Quran and the commentary of Ibn Kathir; a note marks what comes from reported opinions or accounts. The lesson topics are those of the Arabic101 posters, with other texts. | Salam |
-| Story drawings | Computer-generated images made for Salam: animals, objects and places, never a character. | Salam |
+| [Tafsir Ibn Kathir](https://quran.com/fr/1:1/tafsirs/ar-tafsir-ibn-kathir) | Tafsir al-Qur’an al-ʿAzim, by Ismaʿil ibn Kathir (died 1373), in the public domain. A new French translation, made from the Arabic and abridged, verses included. | Free to use, resale not allowed |
+| [Stories and lessons](https://arabic101.org) | Written for Salam. The stories follow the Quran and the commentary of Ibn Kathir; a note marks what comes from reported opinions or accounts. The lesson topics are those of the Arabic101 posters, with other texts. | Free to use, resale not allowed |
+| « À savoir » notes | 404 short notes written for Salam from ten research books: context, places, words, rules, verses that answer each other. Each one gives its source. | Free to use, resale not allowed |
+| Story drawings | Computer-generated images made for Salam: animals, objects and places, never a character. | Free to use, resale not allowed |
 
 ## Open source software
 

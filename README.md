@@ -17,8 +17,9 @@ Also in the app:
 - memorization: hidden text, spaced reviews, exercises, and tips made for each surah;
 - prayer mode, rak'a by rak'a;
 - the Madinah mushaf and the Warsh mushaf, page by page;
-- French translation (Muhammad Hamidullah) and Tafsir Ibn Kathir in French (new, abridged translation, not yet reviewed by a scholar);
+- French translation (Muhammad Hamidullah) and Tafsir Ibn Kathir in French (new translation, abridged);
 - 201 stories and parables, with their passages;
+- 404 short notes on verses, each with its source: context, places, words, rules, verses that answer each other;
 - your own recording of the Quran, verse by verse;
 - maqams, as a trial feature that is off by default.
 
@@ -32,9 +33,9 @@ The files are in the [latest release](https://github.com/safisaf5/salam-app/rele
 
 You need Android 7 or later on an arm64 phone (almost all phones since 2017).
 
-1. Download `Salam-1.2.8.apk` on the phone.
+1. Download `Salam-1.2.9.apk` on the phone.
 2. Open the file. Android asks for permission to install apps from your browser: accept.
-3. In Brazil, Indonesia, Singapore and Thailand, Android now refuses apps whose author is not registered with Google. Use a computer instead: `adb install Salam-1.2.8.apk`.
+3. In Brazil, Indonesia, Singapore and Thailand, Android now refuses apps whose author is not registered with Google. Use a computer instead: `adb install Salam-1.2.9.apk`.
 
 If you had a test version (1.1.0 or earlier), make a backup in the app and uninstall it first. Otherwise Android refuses the new one.
 
@@ -49,7 +50,7 @@ You need iOS 16.4 or later, and a computer.
 Compare the checksum with `SHA256SUMS.txt` in the same release:
 
 ```bash
-shasum -a 256 Salam-1.2.8.apk
+shasum -a 256 Salam-1.2.9.apk
 ```
 
 ## First launch
@@ -60,7 +61,7 @@ Stay online the first time: the app downloads the Quran fonts. After that, recit
 
 Texts, fonts, voices, models and software: [CREDITS.md](CREDITS.md). What the app does with your data: [PRIVACY.md](PRIVACY.md).
 
-The app is free and must stay free in this form: several sources forbid commercial use. You may install it and share the file as it is. The source code is not public.
+**You may use Salam and share it. You may not sell it.** The terms are in [LICENSE](LICENSE). Texts, fonts, voices and models made by others keep their own terms, and several of them forbid commercial use. The source code is not public.
 
 ## A problem?
 
