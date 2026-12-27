@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["SalamStudioModule"] },
+  "android": { "modules": ["ch.safwan.salamstudio.SalamStudioModule"] }
+}

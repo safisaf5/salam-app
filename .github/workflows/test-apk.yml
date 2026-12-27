@@ -1,0 +1,73 @@
+# An Android app to try a pull request on a phone, without installing any tool.
+# A maintainer adds the label "test-apk" to the pull request; the file is then at the bottom of the run's page.
+# It is another app than Salam (its own name and identifier): it installs next to it and touches none of its data.
+name: Test APK
+on:
+  pull_request:
+    types: [labeled, synchronize]
+permissions:
+  contents: read
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: APK
+    if: contains(github.event.pull_request.labels.*.name, 'test-apk')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      SALAM_PUBLIC: 1
+      EXPO_PUBLIC_SALAM_VERSION: publique
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/**/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: actions/cache@v4
+        with:
+          path: |
+            mobile/assets/model/salam.onnx
+            mobile/assets/model/salam-warsh.onnx
+          key: models-${{ hashFiles('mobile/scripts/telecharger.mjs') }}
+      - run: npm ci --no-fund --no-audit
+      - run: node scripts/telecharger.mjs
+      - name: Name it apart from Salam
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          node -e '
+            const fs = require("fs"), j = JSON.parse(fs.readFileSync("app.json")), e = j.expo;
+            e.name = `Salam PR ${process.env.PR}`; e.version += `-pr${process.env.PR}`; e.scheme = "salam-test";
+            e.android.package = "ch.safwan.salam.test";
+            fs.writeFileSync("app.json", JSON.stringify(j, null, 2));
+            const p = JSON.parse(fs.readFileSync("package.json")); delete p.dependencies["expo-dev-client"];
+            fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
+          rm -rf node_modules/expo-dev-client node_modules/expo-dev-launcher node_modules/expo-dev-menu node_modules/expo-dev-menu-interface
+      - run: npx expo prebuild --platform android --no-install
+      - name: Sign with a key made for this run only
+        run: |
+          rm -f android/app/debug.keystore
+          keytool -genkeypair -keystore android/app/debug.keystore -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 90 -dname "CN=Salam test build"
+      - run: ./gradlew :app:assembleRelease --console=plain
+        working-directory: mobile/android
+      - run: mv android/app/build/outputs/apk/release/app-release.apk "salam-pr${{ github.event.pull_request.number }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salam-pr${{ github.event.pull_request.number }}
+          path: mobile/salam-pr${{ github.event.pull_request.number }}.apk
+          retention-days: 14
+          compression-level: 0

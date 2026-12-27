@@ -1,0 +1,10 @@
+name: An idea
+description: Something Salam could do. / Quelque chose que Salam pourrait faire.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: What would you like to do, and when would you use it? / Que voudrais-tu faire, et à quel moment ?
+    validations:
+      required: true

@@ -1,0 +1,10 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'ch.safwan'
+version = '1.0.0'
+android {
+  namespace "ch.safwan.salamstudio"
+  defaultConfig { versionCode 1; versionName '1.0.0' }
+}

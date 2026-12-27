@@ -1,0 +1,59 @@
+# Données et modèles : trop lourds pour git
+data/raw/
+data/processed/
+models/
+outputs/
+*.wav
+*.mp3
+*.opus
+*.onnx
+!mobile/assets/model/maqam.onnx
+!mobile/assets/model/mel.onnx
+*.safetensors
+# Environnements
+.venv/
+node_modules/
+app/dist/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Données locales (154 Go, hors iCloud)
+data
+data/
+*.nosync
+node_modules*
+.expo/
+mobile/ios
+mobile/android
+mobile/plugins/ort/*.zip
+# Secrets : certificats HTTPS locaux
+service/certs/
+*.pem
+*.key
+.env*
+# Archive d'un ancien projet sous licence NPL
+quran_lab.zip
+# Gros manifestes du banc (régénérés par pipelines/)
+eval/manifests/atr_alkalam.jsonl
+eval/manifests/correct_everyayah_complet.jsonl
+eval/manifests/muaalem_nuit.jsonl
+eval/manifests/muaalem_tout.jsonl
+eval/manifests/tarawih_annees.jsonl
+eval/manifests/warsh_everyayah.jsonl
+eval/manifests/warsh_mp3quran.jsonl
+*.partiel
+
+# Sorties : lien vers outputs.nosync (hors iCloud)
+outputs
+eval/manifests/wartilho.jsonl
+eval/manifests/talqin_warsh.jsonl
+
+# Ajouts locaux
+mobile/assets/prive/
+
+# Voix des volontaires : rien d'elles dans le dépôt, même sans nom
+eval/manifests/aider_*.jsonl
+salam-aide-*.zip
+# Capture de brouillon
+docs/captures/tmp.png

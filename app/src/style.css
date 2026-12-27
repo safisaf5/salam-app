@@ -1,0 +1,234 @@
+/* Lecteur de Mushaf en texte recomposable : le texte prend tout l'écran et défile en continu,
+   la barre du haut se cache au toucher, les commandes flottent en bas (pastilles à gauche, micro à droite).
+   Le texte se recompose selon la largeur : portrait comme paysage, téléphone, tablette, ordinateur.
+   Couleurs : encre vert-bleu profond sur papier, rouge pour les fautes, ambre pour le tajwid. */
+:root {
+  --papier: #f7f5ef;
+  --surface: #ffffff;
+  --encre: #13302e;
+  --encre-douce: #4a5f5d;
+  --trait: #dcd8cc;
+  --accent: #0f5c57;
+  --verset: #ebe8de;
+  --suivi: #fbe7a1;
+  --faute: #b3261e;
+  --faute-fond: #fbe3e1;
+  --tajwid: #8a5300;
+  --ok: #2e6b3a;
+  --echelle: 1;
+  --haut: env(safe-area-inset-top, 0px);
+  --bas: env(safe-area-inset-bottom, 0px);
+  --gauche: env(safe-area-inset-left, 0px);
+  --droite: env(safe-area-inset-right, 0px);
+  --hauteur-commande: 88px;
+  --largeur-panneau: min(340px, 40vw);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --papier: #0f1716; --surface: #16211f; --encre: #e9efe9; --encre-douce: #b5c4c0; --trait: #2b3a37;
+    --accent: #5fc2b8; --verset: #1d2a28; --suivi: #5a4a12; --faute: #ff8a80; --faute-fond: #3d1917; --tajwid: #f3b65c; --ok: #8fd19e;
+  }
+}
+:root[data-theme="dark"] {
+  --papier: #0f1716; --surface: #16211f; --encre: #e9efe9; --encre-douce: #b5c4c0; --trait: #2b3a37;
+  --accent: #5fc2b8; --verset: #1d2a28; --suivi: #5a4a12; --faute: #ff8a80; --faute-fond: #3d1917; --tajwid: #f3b65c; --ok: #8fd19e;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--papier); color: var(--encre);
+  font: 15px/1.5 "IBM Plex Sans", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Barre du haut ---------- */
+.barre {
+  position: fixed; inset: 0 0 auto 0; z-index: 5;
+  display: flex; align-items: center; gap: 10px;
+  padding: calc(8px + var(--haut)) calc(12px + var(--droite)) 8px calc(12px + var(--gauche));
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--trait);
+  transition: transform .25s ease;
+}
+body.immersif .barre { transform: translateY(-100%); }
+.icone { background: none; border: 0; padding: 6px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; }
+.titre {
+  flex: 1; min-width: 0; text-align: left; background: var(--papier); border: 1px solid var(--trait);
+  border-radius: 8px; padding: 4px 10px; cursor: pointer; display: grid; line-height: 1.3;
+}
+.titre strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titre span { font-size: 12px; color: var(--encre-douce); }
+.etat-service { font-size: 12px; color: var(--encre-douce); white-space: nowrap; }
+.etat-service.ok { color: var(--ok); }
+@media (max-width: 420px) { .etat-service { display: none; } }
+
+/* ---------- Texte ---------- */
+.lecteur {
+  min-height: 100dvh;
+  padding: calc(66px + var(--haut)) calc(16px + var(--droite)) calc(var(--hauteur-commande) + 28px + var(--bas)) calc(16px + var(--gauche));
+  transition: padding .2s;
+}
+.mushaf {
+  font-family: "Amiri Quran", serif;
+  /* La taille suit le plus petit côté de l'écran : même confort en portrait et en paysage. */
+  font-size: calc(clamp(22px, 2.4vmin + 14px, 40px) * var(--echelle));
+  line-height: 2.25;
+  max-width: 34em;
+  margin: 0 auto;
+  text-align: justify; text-align-last: center;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .mushaf {
+    background: var(--surface); padding: 1.1em 1.4em; border-radius: 3px;
+    outline: 1px solid var(--trait); outline-offset: -.45em;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 0 0 1px var(--trait);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --hauteur-commande: 66px; }
+  .mushaf { line-height: 2; font-size: calc(clamp(20px, 3.2vmin + 10px, 32px) * var(--echelle)); }
+  .lecteur { padding-top: calc(58px + var(--haut)); }
+}
+.verset { border-radius: 6px; transition: background .2s; }
+.verset.en-cours { background: var(--verset); box-shadow: 0 0 0 .12em var(--verset); }
+.mot { padding: 0 .05em; border-radius: 4px; transition: color .2s, background .2s; }
+.mushaf.masque .mot:not(.lu) { color: transparent; text-shadow: 0 0 .4em color-mix(in srgb, var(--encre) 35%, transparent); }
+.mot.actuel { background: var(--suivi); }
+.mot.faute { color: var(--faute); background: var(--faute-fond); }
+.mot.faute, .mot.tajwid, .mot.oublie { animation: signale .5s ease-out; }
+@keyframes signale { from { background: color-mix(in srgb, var(--faute) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mot.faute, .mot.tajwid, .mot.oublie { animation: none; } }
+.mot.oublie { color: var(--faute); text-decoration: underline wavy var(--faute); text-underline-offset: .35em; }
+.mushaf.masque .mot.oublie { color: var(--faute); text-shadow: none; }
+.mot.tajwid { box-shadow: inset 0 -.12em 0 var(--tajwid); }
+.fin-verset { color: var(--accent); font-size: .85em; padding: 0 .15em; white-space: nowrap; }
+/* en-tête de sourate en cartouche, comme dans un Mushaf imprimé : filet double, fond teinté, pointes aux bouts */
+.entete-sourate {
+  position: relative; display: block; text-align: center; margin: .3em auto .2em; padding: .02em 1.4em;
+  width: fit-content; min-width: 60%;
+  border-block: 3px double var(--accent); color: var(--accent); font-size: .95em;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.entete-sourate::before, .entete-sourate::after {
+  content: ""; position: absolute; top: 50%; width: .5em; height: .5em; background: var(--accent);
+  transform: translateY(-50%) rotate(45deg);
+}
+.entete-sourate::before { right: .35em; }
+.entete-sourate::after { left: .35em; }
+.basmala { display: block; text-align: center; font-size: .9em; margin-bottom: .2em; }
+
+/* ---------- Commandes du bas ---------- */
+.commande {
+  position: fixed; inset: auto 0 0 0; z-index: 4;
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px calc(16px + var(--droite)) calc(16px + var(--bas)) calc(16px + var(--gauche));
+  background: linear-gradient(to top, var(--papier) 65%, transparent);
+  pointer-events: none;
+}
+.commande > * { pointer-events: auto; }
+.pastilles { display: flex; gap: 8px; }
+.pastille {
+  background: var(--surface); border: 1px solid var(--trait); border-radius: 999px;
+  padding: 7px 14px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px;
+}
+.pastille.icone { padding: 7px 10px; }
+.pastille[aria-pressed="true"] { background: var(--encre); color: var(--papier); border-color: var(--encre); }
+#compte { background: var(--faute); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; }
+#compte[data-zero] { background: var(--trait); color: var(--encre-douce); }
+.etat { flex: 1; margin: 0; font-size: 13px; color: var(--encre-douce); text-align: center; min-width: 0; pointer-events: none; }
+.micro {
+  width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; flex: none; margin-left: auto;
+  background: var(--accent); color: var(--papier); display: grid; place-items: center;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.micro svg { width: 28px; height: 28px; }
+.micro.actif { background: var(--faute); box-shadow: 0 0 0 6px color-mix(in srgb, var(--faute) 22%, transparent); animation: pouls 1.6s ease-in-out infinite; }
+.micro:disabled { opacity: .5; cursor: wait; }
+@keyframes pouls { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--faute) 8%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .micro.actif { animation: none; } .barre, .lecteur { transition: none; } }
+@media (orientation: landscape) and (max-height: 520px) { .micro { width: 52px; height: 52px; } .etat { display: none; } }
+
+.credits {
+  position: fixed; left: 0; right: 0; bottom: calc(1px + var(--bas)); margin: 0; z-index: 4;
+  text-align: center; font-size: 10px; color: var(--encre-douce); pointer-events: none; opacity: .75;
+}
+.credits a { pointer-events: auto; }
+
+/* ---------- Panneau des fautes ---------- */
+.panneau {
+  position: fixed; z-index: 6; background: var(--surface); border: 1px solid var(--trait);
+  display: flex; flex-direction: column; overflow: hidden;
+  left: 0; right: 0; bottom: 0; max-height: 55dvh; border-radius: 14px 14px 0 0;
+  padding: 12px calc(14px + var(--droite)) calc(12px + var(--bas)) calc(14px + var(--gauche));
+  box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
+}
+@media (orientation: landscape), (min-width: 900px) {
+  .panneau {
+    left: auto; top: 0; width: var(--largeur-panneau); max-height: none; border-radius: 0;
+    padding: calc(12px + var(--haut)) calc(14px + var(--droite)) calc(12px + var(--bas)) 14px;
+    box-shadow: -8px 0 24px rgb(0 0 0 / .10);
+  }
+  body.panneau-ouvert .lecteur { padding-right: calc(var(--largeur-panneau) + 16px); }
+  body.panneau-ouvert .commande { right: var(--largeur-panneau); }
+  body.panneau-ouvert .barre { right: var(--largeur-panneau); }  /* sinon le panneau cache les boutons de droite */
+}
+.panneau[hidden] { display: none; }
+.panneau-tete { display: flex; align-items: center; justify-content: space-between; }
+.panneau h2 { font-size: 15px; margin: 0; }
+.panneau ol { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; overflow-y: auto; }
+/* une faute = le mot en grand à droite, ce qui ne va pas et où, à gauche ; liseré de couleur selon le genre */
+.panneau li {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "quoi ar" "ou ar"; column-gap: 12px;
+  align-items: center; background: var(--papier); border: 0; border-inline-start: 3px solid var(--trait);
+  border-radius: 4px; padding: 6px 10px 6px 12px; font-size: 14px; cursor: pointer;
+  animation: arrivee .25s ease-out;
+}
+.panneau li:hover { background: var(--verset); }
+.panneau li .ar { grid-area: ar; font-family: "Amiri Quran", serif; font-size: 26px; line-height: 1.7; }
+.panneau li .quoi { grid-area: quoi; font-weight: 600; line-height: 1.3; }
+.panneau li .ou { grid-area: ou; font-size: 12px; color: var(--encre-douce); font-variant-numeric: tabular-nums; }
+.panneau li.memo { border-inline-start-color: var(--faute); }
+.panneau li.memo .quoi { color: var(--faute); }
+.panneau li.pron { border-inline-start-color: var(--tajwid); }
+.panneau li.pron .quoi { color: var(--tajwid); font-weight: 500; }
+@keyframes arrivee { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .panneau li { animation: none; } }
+.vide { color: var(--encre-douce); font-size: 14px; }
+
+/* ---------- Réglages ---------- */
+.reglages {
+  border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); color: var(--encre);
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 18px;
+}
+.reglages::backdrop { background: rgb(0 0 0 / .35); }
+.reglages form { display: grid; gap: 12px; }
+.reglages h2 { font-size: 13px; font-weight: 600; color: var(--encre-douce); margin: 8px 0 0; }
+.reglages label { display: grid; gap: 4px; }
+.reglages .ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.reglages .bascule { display: flex; gap: 8px; align-items: center; }
+.reglages select, .reglages input[type=number] {
+  font: inherit; color: var(--encre); background: var(--papier);
+  border: 1px solid var(--trait); border-radius: 8px; padding: 8px;
+}
+.apercu {
+  margin: 0; padding: 8px 12px; background: var(--papier); border-radius: 8px; text-align: center;
+  font-family: "Amiri Quran", serif; font-size: calc(clamp(22px, 2.4vmin + 14px, 40px) * var(--echelle)); line-height: 2;
+}
+.valider { background: var(--accent); color: var(--papier); border: 0; border-radius: 8px; padding: 10px; font-weight: 600; cursor: pointer; }
+
+/* ---------- Rapport ---------- */
+.rapport { max-width: 900px; margin: 32px auto 0; }
+.rapport h2 { font-size: 16px; }
+.carte { background: var(--surface); border: 1px solid var(--trait); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+.carte h3 { margin: 0 0 4px; font-size: 14px; color: var(--encre-douce); }
+.carte .ar { font-family: "Amiri Quran", serif; font-size: calc(24px * var(--echelle)); line-height: 2.1; direction: rtl; }
+.carte audio { width: 100%; margin: 8px 0; }
+.carte ul { margin: 6px 0 0; padding-left: 18px; }
+.carte .note-faute { color: var(--faute); }
+.carte .note-tajwid { color: var(--tajwid); }
+.carte .conseil { color: var(--encre-douce); font-size: 13px; }
+.carte .conseil::before { content: "Conseil · "; font-weight: 600; }
+.carte .madd { color: var(--encre-douce); font-size: 13px; }

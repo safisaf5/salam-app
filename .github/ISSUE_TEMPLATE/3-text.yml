@@ -1,0 +1,24 @@
+name: A text or a rule is wrong
+description: Quran text, translation, tafsir, note, story, or a tajwid rule. / Texte du Coran, traduction, tafsir, note, histoire, ou règle de tajwid.
+labels: [text]
+body:
+  - type: input
+    id: ou
+    attributes:
+      label: Where / Où
+      placeholder: "Warsh, 77:32"
+    validations:
+      required: true
+  - type: textarea
+    id: quoi
+    attributes:
+      label: What Salam says, and what it should say / Ce que Salam dit, et ce qu'il faudrait
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source (book and page, edition, or teacher) / Source (livre et page, édition, ou enseignant)
+      description: The text of the Quran is changed only from an edition. / Le texte du Coran n'est changé que d'après une édition.
+    validations:
+      required: true

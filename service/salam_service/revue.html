@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Salam · revue de tes récitations</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --encre: #1b1d1a; --doux: #5d6159; --ligne: #dcdfd8; --fond: #ffffff; --panneau: #f2f4f0;
+    --vert: #1f5c4a; --faute: #b3261e; --faute-fond: #fbe9e7; --doute: #8a5a00; --doute-fond: #fff3d6;
+    --ok: #2e6b30; --ok-fond: #e5f2e3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Atkinson Hyperlegible", "Helvetica Neue", sans-serif; color: var(--encre);
+         background: var(--fond); display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  button { font: inherit; cursor: pointer; }
+  aside { border-right: 1px solid var(--ligne); display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+  aside header { padding: 14px 14px 8px; }
+  aside h1 { font-size: 17px; margin: 0 0 6px; }
+  #progression { color: var(--doux); font-size: 13px; }
+  .filtres { display: flex; gap: 4px; padding: 0 14px 10px; flex-wrap: wrap; }
+  .filtres button { border: 1px solid var(--ligne); background: var(--fond); padding: 3px 9px; border-radius: 4px; font-size: 13px; }
+  .filtres button.actif { background: var(--vert); color: #fff; border-color: var(--vert); }
+  #liste { overflow-y: auto; flex: 1; border-top: 1px solid var(--ligne); }
+  .groupe { padding: 10px 14px 4px; font-size: 12px; color: var(--doux); font-weight: 700; }
+  .item { display: grid; grid-template-columns: 1fr auto; padding: 6px 14px; cursor: pointer; border-left: 3px solid transparent; }
+  .item:hover { background: #e8ebe4; }
+  .item.courant { background: var(--fond); border-left-color: var(--vert); }
+  .item .ref { font-variant-numeric: tabular-nums; }
+  .item .etat { font-size: 12px; color: var(--doux); }
+  .item .etat b { color: var(--faute); }
+  .item.fini .etat { color: var(--ok); }
+  main { overflow-y: auto; padding: 22px 34px 60px; }
+  #titre { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  #titre h2 { margin: 0; font-size: 24px; }
+  #titre span { color: var(--doux); }
+  .lecteurs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  .lecteur { border: 1px solid var(--ligne); border-radius: 6px; padding: 12px; }
+  .lecteur h3 { margin: 0 0 8px; font-size: 13px; color: var(--doux); font-weight: 700; }
+  .lecteur audio { width: 100%; }
+  .lecteur .options { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; font-size: 13px; }
+  .lecteur select, .lecteur button { border: 1px solid var(--ligne); background: var(--fond); border-radius: 4px; padding: 3px 8px; font-size: 13px; }
+  #texte { direction: rtl; font: 40px/2.1 "Amiri Quran", "Geeza Pro", serif; padding: 10px 4px; border-bottom: 1px solid var(--ligne); }
+  .mot { padding: 0 4px; border-radius: 6px; cursor: pointer; border-bottom: 3px solid transparent; }
+  .mot:hover { background: var(--panneau); }
+  .mot.s1 { border-bottom-color: #e3a39e; }
+  .mot.tous { background: var(--faute-fond); border-bottom-color: var(--faute); }
+  .mot.v-faute { background: var(--faute); color: #fff; border-bottom-color: var(--faute); }
+  .mot.v-ok { background: var(--ok-fond); border-bottom-color: var(--ok); text-decoration: line-through 2px rgba(46,107,48,.5); }
+  .mot.v-incertain { background: var(--doute-fond); border-bottom-color: var(--doute); }
+  .mot.v-manquee { background: var(--faute); color: #fff; }
+  .mot.choisi { outline: 2px solid var(--vert); outline-offset: 2px; }
+  #detail { margin-top: 18px; min-height: 140px; }
+  #detail .vide { color: var(--doux); }
+  #detail h4 { margin: 0 0 6px; font: 30px "Amiri Quran", "Geeza Pro", serif; direction: rtl; text-align: left; }
+  #detail ul { margin: 0 0 12px; padding-left: 18px; }
+  #detail li .m { color: var(--doux); font-size: 13px; }
+  .verdicts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .verdicts button { border: 1px solid var(--ligne); background: var(--fond); padding: 7px 14px; border-radius: 5px; }
+  .verdicts button kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--doux); margin-left: 6px; }
+  .verdicts .faute.actif { background: var(--faute); color: #fff; border-color: var(--faute); }
+  .verdicts .ok.actif { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .verdicts .incertain.actif { background: var(--doute); color: #fff; border-color: var(--doute); }
+  .verdicts input { flex: 1; min-width: 200px; border: 1px solid var(--ligne); border-radius: 5px; padding: 7px 10px; font: inherit; }
+  .aide { margin-top: 26px; font-size: 13px; color: var(--doux); }
+  .aide kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--ligne); border-radius: 3px; padding: 0 4px; }
+  .nav { display: flex; gap: 8px; margin-left: auto; }
+  .nav button { border: 1px solid var(--ligne); background: var(--fond); border-radius: 4px; padding: 4px 12px; }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>Tes récitations</h1>
+    <a href="/revue/swipe" style="color:var(--vert);font-size:13px">Mode rapide : glisser juste / faute →</a>
+    <div id="progression">chargement…</div>
+  </header>
+  <div class="filtres" id="filtres">
+    <button data-f="a_voir" class="actif">À vérifier</button>
+    <button data-f="tous_mod">Vus par tous</button>
+    <button data-f="faits">Vérifiés</button>
+    <button data-f="tout">Tout</button>
+  </div>
+  <div id="liste"></div>
+</aside>
+<main>
+  <div id="titre"></div>
+  <div class="lecteurs">
+    <div class="lecteur">
+      <h3>Toi</h3>
+      <audio id="moi" controls preload="auto"></audio>
+      <div class="options">
+        Marge :
+        <button data-m="avant">+0,5 s avant</button>
+        <button data-m="apres">+0,5 s après</button>
+        <button data-m="raz">sans marge</button>
+        <span id="marges"></span>
+      </div>
+    </div>
+    <div class="lecteur">
+      <h3>Pour comparer</h3>
+      <audio id="ref" controls preload="auto"></audio>
+      <div class="options">
+        <select id="choixRef"></select>
+        Vitesse
+        <select id="vitesse"><option value="1">1×</option><option value="0.85">0,85×</option><option value="0.7">0,7×</option></select>
+      </div>
+    </div>
+  </div>
+  <div id="texte"></div>
+  <div id="detail"></div>
+  <div class="aide">
+    <kbd>Espace</kbd> t'écouter · <kbd>R</kbd> écouter la référence · <kbd>Tab</kbd> mot signalé suivant ·
+    <kbd>F</kbd> vraie faute · <kbd>J</kbd> pas une faute · <kbd>S</kbd> pas sûr · <kbd>←</kbd> <kbd>→</kbd> verset précédent / suivant.
+    Clique un mot non signalé pour noter une faute que les modèles ont ratée.
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let D = null, liste = [], cur = -1, motChoisi = null, filtre = "a_voir", marge = {avant: 0, apres: 0};
+const refPref = localStorage.getItem("salam_ref") || "Husary";
+
+const cle = (id, i) => `${id}#${i}`;
+const verdictDe = (v, i) => D.verdicts[cle(v.id, i)]?.verdict;
+const nbMod = (v, i) => Object.keys(v.signales[i] || {}).length;
+const signales = v => Object.keys(v.signales).map(Number).sort((a, b) => a - b);
+const restants = v => signales(v).filter(i => !verdictDe(v, i));
+const parTous = v => signales(v).filter(i => nbMod(v, i) === D.modeles.length);
+
+async function charger() {
+  D = await (await fetch("/revue/donnees")).json();
+  D.versets.sort((a, b) => a.fichier.localeCompare(b.fichier, "fr", {numeric: true}) || a.debut - b.debut);
+  construireListe();
+  const id = location.hash.slice(1);
+  const k = liste.findIndex(v => v.id === decodeURIComponent(id));
+  aller(k >= 0 ? k : 0);
+}
+
+function garder(v) {
+  if (filtre === "tout") return true;
+  if (filtre === "faits") return signales(v).length && !restants(v).length;
+  if (filtre === "tous_mod") return parTous(v).length > 0;
+  return restants(v).length > 0;
+}
+
+function construireListe() {
+  const courant = liste[cur]?.id;
+  liste = D.versets.filter(garder);
+  const el = $("#liste"); el.innerHTML = "";
+  let groupe = null;
+  liste.forEach((v, k) => {
+    if (v.fichier !== groupe) {
+      groupe = v.fichier;
+      const g = document.createElement("div"); g.className = "groupe"; g.textContent = groupe.replaceAll("_", " ");
+      el.append(g);
+    }
+    const d = document.createElement("div");
+    d.className = "item"; d.dataset.k = k;
+    const s = signales(v), r = restants(v), t = parTous(v).length;
+    if (s.length && !r.length) d.classList.add("fini");
+    d.innerHTML = `<span class="ref">${v.sourate}:${v.verset}</span><span class="etat">${
+      !s.length ? "rien" : !r.length ? "vérifié" : `${r.length} à voir${t ? ` · <b>${t} sûr${t > 1 ? "s" : ""}</b>` : ""}`}</span>`;
+    d.onclick = () => aller(k);
+    el.append(d);
+  });
+  const tous = D.versets.flatMap(v => signales(v).map(i => [v, i]));
+  const faits = tous.filter(([v, i]) => verdictDe(v, i)).length;
+  const fautes = Object.values(D.verdicts).filter(x => x.verdict === "faute" || x.verdict === "manquee").length;
+  $("#progression").textContent = `${faits}/${tous.length} mots signalés vérifiés · ${fautes} vraies fautes notées`;
+  const k = liste.findIndex(v => v.id === courant);
+  if (k >= 0) { cur = k; marquerCourant(); }
+}
+
+function marquerCourant() {
+  document.querySelectorAll(".item").forEach(e => e.classList.toggle("courant", +e.dataset.k === cur));
+  document.querySelector(".item.courant")?.scrollIntoView({block: "nearest"});
+}
+
+async function aller(k) {
+  if (k < 0 || k >= liste.length) return;
+  cur = k; motChoisi = null; marge = {avant: 0, apres: 0};
+  const v = liste[k];
+  history.replaceState(null, "", "#" + encodeURIComponent(v.id));
+  marquerCourant();
+  const mm = Math.floor(v.debut / 60), ss = String(Math.floor(v.debut % 60)).padStart(2, "0");
+  $("#titre").innerHTML = `<h2>${v.sourate}:${v.verset}</h2><span>${v.fichier.replaceAll("_", " ")} · ${mm}:${ss}</span>
+    <div class="nav"><button onclick="aller(cur-1)">← précédent</button><button onclick="aller(cur+1)">suivant →</button></div>`;
+  chargerMoi();
+  const refs = (await (await fetch(`/revue/references?sourate=${v.sourate}&verset=${v.verset}`)).json())
+    .filter(r => r.id !== v.id);
+  const sel = $("#choixRef"); sel.innerHTML = "";
+  refs.forEach((r, i) => sel.add(new Option(r.nom, r.url)));
+  const pref = refs.findIndex(r => r.nom === refPref);
+  sel.selectedIndex = pref >= 0 ? pref : 0;
+  $("#ref").src = sel.value || "";
+  $("#ref").playbackRate = +$("#vitesse").value;
+  afficherTexte();
+  const premier = restants(v)[0] ?? signales(v)[0];
+  if (premier) choisir(premier);
+  else $("#detail").innerHTML = `<p class="vide">Aucun modèle ne signale de faute ici. Écoute quand même : si tu entends une faute, clique le mot.</p>`;
+}
+
+function chargerMoi() {
+  const v = liste[cur];
+  $("#moi").src = `/revue/audio?id=${encodeURIComponent(v.id)}&avant=${marge.avant}&apres=${marge.apres}`;
+  $("#marges").textContent = marge.avant || marge.apres ? `(${marge.avant} s avant, ${marge.apres} s après)` : "";
+}
+
+function afficherTexte() {
+  const v = liste[cur], t = $("#texte"); t.innerHTML = "";
+  v.mots.forEach((m, j) => {
+    const i = j + 1, s = document.createElement("span");
+    s.className = "mot"; s.textContent = m; s.dataset.i = i;
+    const n = nbMod(v, i), vd = verdictDe(v, i);
+    if (n) s.classList.add(n === D.modeles.length ? "tous" : "s1");
+    if (vd) s.classList.add("v-" + vd);
+    if (i === motChoisi) s.classList.add("choisi");
+    s.onclick = () => choisir(i);
+    t.append(s, " ");
+  });
+}
+
+function choisir(i) {
+  motChoisi = i;
+  const v = liste[cur], sig = v.signales[i] || {}, vd = D.verdicts[cle(v.id, i)];
+  afficherTexte();
+  const mods = Object.keys(sig);
+  const lignes = mods.length
+    ? `<ul>${mods.map(m => `<li>${sig[m].join(" ; ") || "faute"} <span class="m">· ${m.replace("salam-hafs-", "")}</span></li>`).join("")}</ul>
+       <p class="m" style="color:var(--doux);font-size:13px;margin:-6px 0 12px">Signalé par ${mods.length} modèle${mods.length > 1 ? "s" : ""} sur ${D.modeles.length}.</p>`
+    : `<p class="vide">Aucun modèle ne signale ce mot. Si tu y entends une faute, note-la.</p>`;
+  const b = (cls, txt, k) => `<button class="${cls}${vd?.verdict === cls || (cls === "faute" && vd?.verdict === "manquee") ? " actif" : ""}" data-v="${cls}">${txt}<kbd>${k}</kbd></button>`;
+  $("#detail").innerHTML = `<h4>${v.mots[i - 1]}</h4>${lignes}
+    <div class="verdicts">${b("faute", mods.length ? "Vraie faute" : "Faute ratée par les modèles", "F")}
+      ${mods.length ? b("ok", "Pas une faute", "J") : ""}${b("incertain", "Pas sûr", "S")}
+      <input id="note" placeholder="Note (facultatif) : ce que tu entends" value="${(vd?.note || "").replaceAll('"', "&quot;")}">
+      ${vd ? `<button data-v="efface">Effacer</button>` : ""}</div>`;
+  $("#detail").querySelectorAll("[data-v]").forEach(x => x.onclick = () => noter(x.dataset.v));
+}
+
+async function noter(verdict) {
+  const v = liste[cur], i = motChoisi;
+  if (!i) return;
+  if (verdict === "faute" && !nbMod(v, i)) verdict = "manquee";
+  const note = $("#note")?.value || "";
+  await fetch("/revue/verdict", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id: v.id, index: i, verdict, note})});
+  if (verdict === "efface") delete D.verdicts[cle(v.id, i)];
+  else D.verdicts[cle(v.id, i)] = {verdict, note, mot: v.mots[i - 1]};
+  const suivant = restants(v)[0];
+  construireListe();
+  if (liste[cur]?.id !== v.id) {           // le verset vient de sortir du filtre : on reste dessus
+    liste.splice(cur, 0, v);
+  }
+  if (suivant && verdict !== "efface") choisir(suivant); else choisir(i);
+}
+
+$("#choixRef").onchange = e => {
+  $("#ref").src = e.target.value; $("#ref").playbackRate = +$("#vitesse").value;
+  const nom = e.target.selectedOptions[0].text;
+  if (!nom.startsWith("Toi")) localStorage.setItem("salam_ref", nom);
+  $("#ref").play();
+};
+$("#vitesse").onchange = e => { $("#ref").playbackRate = +e.target.value; };
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+  if (b.dataset.m === "raz") marge = {avant: 0, apres: 0}; else marge[b.dataset.m] += 0.5;
+  chargerMoi(); $("#moi").play();
+});
+$("#filtres").onclick = e => {
+  if (!e.target.dataset.f) return;
+  filtre = e.target.dataset.f;
+  document.querySelectorAll("#filtres button").forEach(b => b.classList.toggle("actif", b === e.target));
+  const id = liste[cur]?.id;
+  construireListe();
+  const k = liste.findIndex(v => v.id === id);
+  aller(k >= 0 ? k : 0);
+};
+
+function basculer(a, autre) { autre.pause(); if (a.paused) { a.currentTime = a.ended ? 0 : a.currentTime; a.play(); } else a.pause(); }
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") { if (e.key === "Escape") e.target.blur(); return; }
+  const v = liste[cur];
+  if (e.key === " ") { e.preventDefault(); basculer($("#moi"), $("#ref")); }
+  else if (e.key === "r" || e.key === "R") basculer($("#ref"), $("#moi"));
+  else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); aller(cur + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); aller(cur - 1); }
+  else if (e.key === "Tab" && v) {
+    e.preventDefault();
+    const s = signales(v); if (!s.length) return;
+    const k = s.indexOf(motChoisi);
+    choisir(s[(k + (e.shiftKey ? s.length - 1 : 1)) % s.length]);
+  }
+  else if (e.key === "f" || e.key === "F") noter("faute");
+  else if ((e.key === "j" || e.key === "J") && nbMod(v, motChoisi)) noter("ok");
+  else if (e.key === "s" || e.key === "S") noter("incertain");
+});
+charger();
+</script>
+</body>
+</html>

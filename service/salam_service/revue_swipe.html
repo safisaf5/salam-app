@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Salam · juste ou faute ?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --encre: #1b1d1a; --doux: #5d6159; --ligne: #dcdfd8; --panneau: #f2f4f0; --vert: #1f5c4a;
+          --faute: #b3261e; --ok: #2e6b30; --doute: #8a5a00; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.45 "Atkinson Hyperlegible", "Helvetica Neue", sans-serif; color: var(--encre); background: var(--panneau);
+         display: flex; flex-direction: column; align-items: center; user-select: none; -webkit-user-select: none; }
+  header { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 10px; padding: 12px 16px 0; }
+  header a { color: var(--vert); font-size: 13px; }
+  #compte { margin-left: auto; color: var(--doux); font-size: 13px; text-align: right; }
+  .bascule { font-size: 13px; color: var(--doux); display: flex; gap: 6px; align-items: center; }
+  #pile { position: relative; width: min(92vw, 520px); flex: 1; margin: 14px 0 10px; max-height: 640px; }
+  .carte { position: absolute; inset: 0; background: #fff; border-radius: 14px; border: 1px solid var(--ligne);
+           box-shadow: 0 2px 10px rgba(0,0,0,.06); display: flex; flex-direction: column; padding: 18px 18px 14px;
+           touch-action: none; cursor: grab; transition: transform .25s ease, opacity .25s ease; }
+  .carte.dessous { transform: scale(.96) translateY(10px); opacity: .6; pointer-events: none; }
+  .carte.glisse { transition: none; cursor: grabbing; }
+  .carte .lieu { display: flex; justify-content: space-between; color: var(--doux); font-size: 13px; }
+  .carte .lieu b { color: var(--encre); font-size: 16px; }
+  .carte .verset { direction: rtl; font: 22px/1.9 "Amiri Quran", "Geeza Pro", serif; color: #9aa096; margin: 10px 0 4px;
+                   max-height: 30%; overflow: hidden; text-align: center; }
+  .carte .verset .cible { color: var(--encre); background: #fbe9e7; border-radius: 5px; padding: 0 3px; }
+  .carte .mot { direction: rtl; font: 64px/1.5 "Amiri Quran", "Geeza Pro", serif; text-align: center; margin: 4px 0; }
+  .carte .remarques { list-style: none; padding: 0; margin: 0 0 6px; text-align: center; }
+  .carte .remarques li { margin: 2px 0; }
+  .carte .remarques .m { color: var(--doux); font-size: 12px; }
+  .carte .accord { text-align: center; font-size: 12px; color: var(--doux); margin-bottom: 8px; }
+  .ecoute { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+  .ecoute button { border: 1px solid var(--ligne); background: #fff; border-radius: 8px; padding: 10px 6px; font: inherit; font-size: 14px; cursor: pointer; }
+  .ecoute button.joue { border-color: var(--vert); color: var(--vert); font-weight: 700; }
+  .ecoute button.principal { grid-column: span 2; background: var(--vert); color: #fff; border-color: var(--vert); font-size: 16px; }
+  .ecoute kbd { font: 11px ui-monospace, Menlo, monospace; opacity: .7; margin-left: 4px; }
+  .tampon { position: absolute; top: 26px; padding: 4px 12px; border: 4px solid; border-radius: 8px; font-weight: 700;
+            font-size: 26px; opacity: 0; transform: rotate(-12deg); pointer-events: none; }
+  .tampon.juste { left: 18px; color: var(--ok); border-color: var(--ok); }
+  .tampon.faute { right: 18px; color: var(--faute); border-color: var(--faute); transform: rotate(12deg); }
+  .tampon.doute { left: 50%; top: auto; bottom: 120px; transform: translateX(-50%); color: var(--doute); border-color: var(--doute); }
+  .boutons { display: flex; gap: 18px; padding-bottom: 18px; align-items: center; }
+  .boutons button { width: 64px; height: 64px; border-radius: 50%; border: 2px solid; background: #fff; font-size: 26px; cursor: pointer; }
+  .boutons .b-faute { color: var(--faute); border-color: var(--faute); }
+  .boutons .b-juste { color: var(--ok); border-color: var(--ok); }
+  .boutons .b-doute, .boutons .b-retour { width: 48px; height: 48px; font-size: 18px; color: var(--doute); border-color: var(--doute); }
+  .boutons .b-retour { color: var(--doux); border-color: var(--ligne); }
+  .legende { font-size: 12px; color: var(--doux); padding-bottom: 12px; text-align: center; }
+  .fin { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--doux); }
+</style>
+</head>
+<body>
+<header>
+  <a href="/revue">← vue détaillée</a>
+  <label class="bascule"><input type="checkbox" id="seulTous"> vus par tous les modèles</label>
+  <div id="compte"></div>
+</header>
+<div id="pile"></div>
+<div class="boutons">
+  <button class="b-retour" id="retour" title="Annuler (Retour arrière)">↶</button>
+  <button class="b-faute" id="bFaute" title="Faute (←)">✗</button>
+  <button class="b-doute" id="bDoute" title="Pas sûr (↓)">?</button>
+  <button class="b-juste" id="bJuste" title="Juste (→)">✓</button>
+</div>
+<div class="legende">Ta récitation de ce mot : glisse à droite si elle est <b>juste</b>, à gauche si c'est une <b>faute</b>, vers le haut si tu n'es pas sûr.<br>
+<kbd>←</kbd> faute · <kbd>→</kbd> juste · <kbd>↓</kbd> pas sûr · <kbd>Espace</kbd> réécouter le mot · <kbd>V</kbd> verset · <kbd>M</kbd> Minshawi · <kbd>A</kbd> Abdul Basit</div>
+<audio id="lecteur"></audio>
+<script>
+const $ = s => document.querySelector(s);
+let D, file = [], fait = [], seulTous = localStorage.getItem("salam_swipe_tous") === "1";
+const audio = $("#lecteur");
+$("#seulTous").checked = seulTous;
+
+async function charger() {
+  D = await (await fetch("/revue/donnees")).json();
+  construire();
+}
+
+function construire() {
+  const n = D.modeles.length;
+  file = [];
+  for (const v of D.versets) for (const [i, mods] of Object.entries(v.signales)) {
+    const k = Object.keys(mods).length;
+    if (D.verdicts[`${v.id}#${i}`] || (seulTous && k < n)) continue;
+    file.push({v, i: +i, mods, k});
+  }
+  file.sort((a, b) => b.k - a.k || a.v.fichier.localeCompare(b.v.fichier, "fr", {numeric: true}) || a.v.debut - b.v.debut || a.i - b.i);
+  afficher();
+}
+
+function compter() {
+  const total = D.versets.reduce((s, v) => s + Object.keys(v.signales).length, 0);
+  const faits = Object.keys(D.verdicts).filter(k => { const [id, i] = k.split("#"); return D.versets.find(v => v.id === id)?.signales[i]; }).length;
+  const fautes = Object.values(D.verdicts).filter(x => x.verdict === "faute").length;
+  $("#compte").innerHTML = `${faits}/${total} vérifiés<br>${fautes} vraies fautes · ${file.length} restants`;
+}
+
+function carteHTML(c) {
+  const mots = c.v.mots.map((m, j) => j + 1 === c.i ? `<span class="cible">${m}</span>` : m).join(" ");
+  const rem = Object.entries(c.mods).map(([m, r]) => `<li>${r.join(" ; ") || "faute"} <span class="m">· ${m.replace("salam-hafs-", "")}</span></li>`).join("");
+  return `<div class="tampon juste">JUSTE</div><div class="tampon faute">FAUTE</div><div class="tampon doute">PAS SÛR</div>
+    <div class="lieu"><b>${c.v.sourate}:${c.v.verset}</b><span>${c.v.fichier.replaceAll("_", " ")} · mot ${c.i}</span></div>
+    <div class="verset">${mots}</div>
+    <div class="mot">${c.v.mots[c.i - 1]}</div>
+    <ul class="remarques">${rem}</ul>
+    <div class="accord">signalé par ${c.k} modèle${c.k > 1 ? "s" : ""} sur ${D.modeles.length}</div>
+    <div class="ecoute">
+      <button class="principal" data-a="mot">▶ Toi, ce mot<kbd>Espace</kbd></button>
+      <button data-a="verset">Toi, verset entier<kbd>V</kbd></button>
+      <button data-a="minshawi">Minshawi, ce mot<kbd>M</kbd></button>
+      <button data-a="abdulbasit">Abdul Basit, ce mot<kbd>A</kbd></button>
+      <button data-a="husary">Husary, verset</button>
+    </div>`;
+}
+
+function url(c, quoi) {
+  const id = encodeURIComponent(c.v.id);
+  if (quoi === "mot") return `/revue/extrait?id=${id}&index=${c.i}`;
+  if (quoi === "verset") return `/revue/audio?id=${id}&avant=0.3&apres=0.3`;
+  if (quoi === "husary") return `/revue/fichier?chemin=data/processed/everyayah/Husary_64kbps/${String(c.v.sourate).padStart(3, "0")}${String(c.v.verset).padStart(3, "0")}.wav`;
+  return `/revue/extrait_ref?recitant=${quoi}&sourate=${c.v.sourate}&verset=${c.v.verset}&index=${c.i}`;
+}
+
+function jouer(quoi) {
+  const c = file[0]; if (!c) return;
+  audio.src = url(c, quoi); audio.play().catch(() => {});
+  document.querySelectorAll(".carte:not(.dessous) .ecoute button").forEach(b => b.classList.toggle("joue", b.dataset.a === quoi));
+}
+
+function afficher() {
+  const pile = $("#pile"); pile.innerHTML = "";
+  compter();
+  if (!file.length) {
+    pile.innerHTML = `<div class="fin"><p style="font-size:20px;color:var(--encre)">Tout est vérifié${seulTous ? " pour les mots vus par tous" : ""}.</p>
+      <p>${seulTous ? "Décoche « vus par tous » pour continuer avec les autres." : "Merci : ces réponses servent à mesurer les modèles sur ta voix."}</p></div>`;
+    return;
+  }
+  if (file[1]) { const d = document.createElement("div"); d.className = "carte dessous"; d.innerHTML = carteHTML(file[1]); pile.append(d); }
+  const c = document.createElement("div"); c.className = "carte"; c.innerHTML = carteHTML(file[0]); pile.append(c);
+  c.querySelectorAll("[data-a]").forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = () => jouer(b.dataset.a); });
+  glisser(c);
+  jouer("mot");
+}
+
+function glisser(el) {
+  let x0, y0, dx = 0, dy = 0, actif = false;
+  const tampons = () => ({j: el.querySelector(".juste"), f: el.querySelector(".faute"), d: el.querySelector(".doute")});
+  el.onpointerdown = e => { actif = true; x0 = e.clientX; y0 = e.clientY; el.setPointerCapture(e.pointerId); el.classList.add("glisse"); };
+  el.onpointermove = e => {
+    if (!actif) return;
+    dx = e.clientX - x0; dy = e.clientY - y0;
+    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
+    const t = tampons();
+    t.j.style.opacity = Math.max(0, dx / 110); t.f.style.opacity = Math.max(0, -dx / 110);
+    t.d.style.opacity = Math.abs(dx) < 60 ? Math.max(0, -dy / 110) : 0;
+  };
+  el.onpointerup = () => {
+    if (!actif) return; actif = false; el.classList.remove("glisse");
+    if (dx > 110) decider("ok");
+    else if (dx < -110) decider("faute");
+    else if (dy < -110 && Math.abs(dx) < 80) decider("incertain");
+    else { el.style.transform = ""; const t = tampons(); t.j.style.opacity = t.f.style.opacity = t.d.style.opacity = 0; }
+    dx = dy = 0;
+  };
+}
+
+async function decider(verdict) {
+  const c = file[0]; if (!c) return;
+  const el = document.querySelector(".carte:not(.dessous)");
+  const vers = {ok: "translate(130%, 0) rotate(20deg)", faute: "translate(-130%, 0) rotate(-20deg)", incertain: "translate(0, -130%)"}[verdict];
+  if (el) { el.style.transform = vers; el.style.opacity = 0; }
+  audio.pause();
+  fetch("/revue/verdict", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id: c.v.id, index: c.i, verdict})});
+  D.verdicts[`${c.v.id}#${c.i}`] = {verdict};
+  fait.push(c); file.shift();
+  setTimeout(afficher, 220);
+}
+
+async function annuler() {
+  const c = fait.pop(); if (!c) return;
+  await fetch("/revue/verdict", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id: c.v.id, index: c.i, verdict: "efface"})});
+  delete D.verdicts[`${c.v.id}#${c.i}`];
+  file.unshift(c); afficher();
+}
+
+$("#bJuste").onclick = () => decider("ok");
+$("#bFaute").onclick = () => decider("faute");
+$("#bDoute").onclick = () => decider("incertain");
+$("#retour").onclick = annuler;
+$("#seulTous").onchange = e => { seulTous = e.target.checked; localStorage.setItem("salam_swipe_tous", seulTous ? "1" : "0"); construire(); };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (e.key === "ArrowRight") decider("ok");
+  else if (e.key === "ArrowLeft") decider("faute");
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); decider("incertain"); }
+  else if (e.key === "Backspace") { e.preventDefault(); annuler(); }
+  else if (e.key === " ") { e.preventDefault(); jouer("mot"); }
+  else if (k === "v") jouer("verset");
+  else if (k === "m") jouer("minshawi");
+  else if (k === "a") jouer("abdulbasit");
+  else if (k === "h") jouer("husary");
+});
+charger();
+</script>
+</body>
+</html>

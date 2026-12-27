@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Salam · en direct</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --encre: #1b1d1a; --doux: #5d6159; --ligne: #dcdfd8; --panneau: #f2f4f0; --vert: #1f5c4a;
+          --faute: #b3261e; --ok: #2e6b30; --doute: #8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Atkinson Hyperlegible", "Helvetica Neue", sans-serif; color: var(--encre); background: var(--panneau); }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 18px; border-bottom: 1px solid var(--ligne); background: #fff; }
+  header b { font-size: 17px; color: var(--vert); }
+  header label { font-size: 13px; color: var(--doux); display: flex; gap: 6px; align-items: center; }
+  header input, header select { font: inherit; padding: 4px 6px; border: 1px solid var(--ligne); border-radius: 6px; background: #fff; }
+  header input[type=number] { width: 64px; }
+  button { font: inherit; border: 1px solid var(--ligne); background: #fff; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button.principal { background: var(--vert); border-color: var(--vert); color: #fff; font-weight: 700; }
+  button.arret { background: var(--faute); border-color: var(--faute); }
+  #etat { margin-left: auto; font-size: 13px; color: var(--doux); display: flex; align-items: center; gap: 8px; }
+  #niveau { width: 90px; height: 6px; background: var(--ligne); border-radius: 3px; overflow: hidden; }
+  #niveau i { display: block; height: 100%; width: 0; background: var(--vert); transition: width .08s; }
+  #niveau.parle i { background: var(--doute); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0; min-height: calc(100vh - 58px); }
+  @font-face { font-family: "Uthmanic Warsh"; src: url(/direct/police-warsh.ttf) format("truetype"); font-display: swap; }
+  body.warsh #texte, body.warsh #detail .ar, body.warsh #fautes li .ar { font-family: "Uthmanic Warsh", "Amiri Quran", serif; }
+  #texte { direction: rtl; font: 30px/2.25 "Amiri Quran", "Geeza Pro", serif; padding: 22px 28px 80px; color: #a3a89f; text-align: justify; }
+  #texte span.m { padding: 0 2px; border-radius: 6px; cursor: pointer; transition: color .2s, background .2s; }
+  #texte span.m.lu { color: var(--encre); }
+  #texte span.m.conseil { color: var(--encre); box-shadow: inset 0 -3px 0 #e8c06a; }
+  #texte span.m.faute { color: var(--faute); background: #fbe2df; }
+  #texte span.m.entendu { color: var(--encre); }
+  #texte span.m.courant { color: var(--encre); background: #d6ebe2; }
+  .ecoute { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; align-items: center; }
+  .ecoute button { padding: 5px 10px; font-size: 13px; }
+  .ecoute select { font: inherit; font-size: 13px; padding: 4px; border: 1px solid var(--ligne); border-radius: 6px; }
+  #fautes li .ecoute { margin: 4px 0 0; }
+  #texte span.m.attendu { box-shadow: inset 0 -3px 0 var(--vert); }
+  #texte span.m.choisi { outline: 2px solid var(--vert); }
+  #texte .n { font-size: 22px; color: var(--vert); margin: 0 4px; }
+  aside { border-right: 1px solid var(--ligne); background: #fff; padding: 14px 16px; font-size: 14px; overflow-y: auto; max-height: calc(100vh - 58px); position: sticky; top: 0; }
+  aside h2 { font-size: 13px; color: var(--doux); font-weight: 700; margin: 4px 0 8px; }
+  #detail { min-height: 40px; margin-bottom: 14px; }
+  #detail .ar { direction: rtl; font: 30px/1.6 "Amiri Quran", serif; }
+  #fautes { list-style: none; padding: 0; margin: 0; }
+  #fautes li { border-top: 1px solid var(--ligne); padding: 8px 0; cursor: pointer; }
+  #fautes li .ar { direction: rtl; font: 24px/1.5 "Amiri Quran", serif; color: var(--faute); display: block; text-align: right; }
+  #fautes li .ou { font-size: 12px; color: var(--doux); }
+  #fautes li ul, #detail ul { margin: 2px 0 0; padding-left: 16px; }
+  #fautes li .c, #detail .c { color: var(--doute); }
+  #souffles { font-size: 12px; color: var(--doux); margin-top: 16px; }
+  #souffles div { padding: 2px 0; }
+  .note { font-size: 12px; color: var(--doux); }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { position: static; max-height: none; border-right: 0; border-top: 1px solid var(--ligne); } #texte { font-size: 26px; } }
+</style>
+</head>
+<body>
+<header>
+  <b>Salam en direct</b>
+  <label>Lecture <select id="riwaya"><option value="hafs">Hafs</option><option value="warsh">Warsh</option></select></label>
+  <label title="Récite n'importe où : le passage est retrouvé dans tout le Coran"><input id="auto" type="checkbox" checked> trouver le passage tout seul</label>
+  <label>Sourate <input id="sourate" type="number" min="1" max="114" value="1"></label>
+  <label>à partir du verset <input id="verset" type="number" min="1" value="1"></label>
+  <label>Niveau <select id="niveauJuge"><option value="apprenant">apprenant (fautes qui changent le mot)</option><option value="strict">strict (tout le tajwid)</option></select></label>
+  <button id="micro" class="principal">Écouter le micro</button>
+  <label class="note" title="Rejoue un enregistrement à vitesse réelle, comme s'il passait par le micro">ou un fichier <input id="fichier" type="file" accept="audio/*"></label>
+  <div id="etat"><span id="msg">prêt</span><div id="niveau"><i></i></div></div>
+</header>
+<main>
+  <div id="texte"></div>
+  <aside>
+    <h2>Mot choisi</h2>
+    <div id="detail" class="note">Touche un mot pour voir ce qui a été entendu.</div>
+    <h2>Fautes, la plus récente en haut</h2>
+    <ul id="fautes"></ul>
+    <div id="souffles"></div>
+  </aside>
+</main>
+<script>
+function trace(o) { try { fetch('/direct/journal', { method: 'POST', body: JSON.stringify(o) }).catch(() => {}); } catch {} }
+window.onerror = (m, src, l, c) => { trace({ erreur: String(m), ligne: l }); const e = document.getElementById('msg'); if (e) e.textContent = 'erreur : ' + m; };
+window.onunhandledrejection = ev => { trace({ rejet: String(ev.reason) }); const e = document.getElementById('msg'); if (e) e.textContent = 'erreur : ' + ev.reason; };
+trace({ page: navigator.userAgent, micro: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), securise: window.isSecureContext });
+const SR = 16000, TRAME = 320;                 // 20 ms
+const SILENCE_FIN = 0.45, AVANT = 0.3, MAX_SOUFFLE = 22, MIN_VOIX = 0.35;
+const $ = id => document.getElementById(id);
+let ctx = null, source = null, proc = null, flux = null, lecture = null;
+let position = { verset: 1, mot: 1 }, sourate = 1, versets = [], riwaya = 'hafs';
+let file = Promise.resolve(), enAttente = 0;
+const resultats = {};
+let mode = 'cherche', hyps = [], echecs = 0;
+let provisoires = [], lignee = null;          // mots marqués sur une hypothèse encore incertaine   // « cherche » : passage inconnu, on le trouve dans tout le Coran                          // "v:i" → dernier résultat du mot
+
+// ---------- texte ----------
+async function chargerSourate(s) {
+  if (s) $('sourate').value = s;
+  sourate = +$('sourate').value;
+  riwaya = $('riwaya').value;
+  document.body.classList.toggle('warsh', riwaya === 'warsh');
+  const r = await fetch(`/direct/sourate?s=${sourate}&riwaya=${riwaya}`);
+  if (!r.ok) { $('msg').textContent = 'sourate inconnue'; return; }
+  const d = await r.json();
+  versets = d.versets;
+  $('verset').max = versets.length;
+  const t = $('texte'); t.innerHTML = '';
+  versets.forEach((mots, iv) => {
+    mots.forEach((m, im) => {
+      const s = document.createElement('span');
+      s.className = 'm'; s.id = `w-${iv + 1}-${im + 1}`; s.textContent = m;
+      s.onclick = () => montrer(iv + 1, im + 1);
+      t.append(s, ' ');
+    });
+    const n = document.createElement('span'); n.className = 'n';
+    n.textContent = '۝' + (iv + 1).toLocaleString('ar-EG'); t.append(n, ' ');
+  });
+  for (const k in resultats) delete resultats[k];
+  $('fautes').innerHTML = ''; $('souffles').innerHTML = '';
+  placer({ verset: Math.min(+$('verset').value || 1, versets.length), mot: 1 });
+  $('msg').textContent = `modèle ${d.modele}`;
+}
+function placer(p) {
+  document.querySelectorAll('.attendu').forEach(e => e.classList.remove('attendu'));
+  position = p;
+  const e = p && $(`w-${p.verset}-${p.mot}`);
+  if (e) { e.classList.add('attendu'); e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+function montrer(v, i) {
+  document.querySelectorAll('.choisi').forEach(e => e.classList.remove('choisi'));
+  $(`w-${v}-${i}`).classList.add('choisi');
+  const r = resultats[`${v}:${i}`];
+  const mot = versets[v - 1][i - 1];
+  if (!r) { $('detail').innerHTML = `<div class="ar">${mot}</div><div class="note">verset ${v}, mot ${i} : pas encore récité.</div>`; return; }
+  const cons = r.conseils.map(x => `<li class="c">${x}</li>`).join('');
+  $('detail').innerHTML = `<div class="ar">${mot}</div><div class="note">verset ${v}, mot ${i} : ${r.ok ? (r.conseils.length ? 'juste, avec un conseil' : 'juste') : 'faute'}</div><ul>${cons}</ul>`;
+  const ul = $('detail').querySelector('ul');
+  r.remarques.forEach((x, k) => ul.prepend(ligneRemarque(v, i, r, k)));
+  $('detail').append(boutonsEcoute(v, i, r));
+}
+
+// ---------- réécouter : sa récitation et le studio ----------
+let sourdineJusqua = 0, choixStudio = JSON.parse(localStorage.getItem('studio') || '{}');
+async function jouerBlob(blob, debut, fin) {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume();
+  const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+  const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination);
+  const d = Math.max(0, debut || 0), duree = fin != null ? Math.max(0.1, fin - d) : buf.duration - d;
+  sourdineJusqua = performance.now() + duree * 1000 + 400;   // le haut-parleur ne doit pas être pris pour une récitation
+  s.start(0, d, duree);
+}
+async function jouerStudio(v, i, recitant, zone) {
+  recitant = recitant || choixStudio[riwaya] || (riwaya === 'warsh' ? '' : 'Husary_64kbps');
+  if (!recitant) {   // Warsh : premier récitant disponible pour ce verset
+    const l = await (await fetch(`/direct/recitants?s=${sourate}&v=${v}&riwaya=${riwaya}`)).json();
+    if (!l.length) { $('msg').textContent = 'pas de studio pour ce verset'; return; }
+    recitant = l[0].id;
+  }
+  const z = zone ? `&ph0=${zone.ph[0]}&ph1=${zone.ph[1]}` : '';
+  const r = await fetch(`/direct/reference?s=${sourate}&v=${v}&mot=${i}&riwaya=${riwaya}&recitant=${encodeURIComponent(recitant)}${z}`);
+  if (!r.ok) { $('msg').textContent = 'pas de studio pour ce verset'; return; }
+  if (i && r.headers.get('X-Entier') === '1') $('msg').textContent = 'verset trop long pour isoler le mot : verset entier';
+  await jouerBlob(await r.blob());
+}
+// une remarque, avec « ▶ ma faute » (juste l'endroit fautif de ma récitation) et « ▶ juste » (le même endroit en studio)
+function ligneRemarque(v, i, r, k) {
+  const li = document.createElement('li'); li.textContent = r.remarques[k] + ' ';
+  const z = r.zones && r.zones[k];
+  if (z && r.son) {
+    const a = document.createElement('button'); a.textContent = '▶ ma faute';
+    a.onclick = ev => { ev.stopPropagation(); jouerBlob(r.son, z.debut, z.fin); };
+    const b = document.createElement('button'); b.textContent = '▶ juste';
+    b.title = 'le même endroit dit par le récitant de studio choisi';
+    b.onclick = ev => { ev.stopPropagation(); jouerStudio(v, i, null, z); };
+    const d = document.createElement('span'); d.className = 'ecoute'; d.style.display = 'inline-flex'; d.append(a, b);
+    li.append(d);
+  }
+  return li;
+}
+function boutonsEcoute(v, i, r) {
+  const d = document.createElement('div'); d.className = 'ecoute';
+  if (r && r.son && r.debut != null) {
+    const b = document.createElement('button'); b.textContent = '▶ moi';
+    b.title = 'réécouter ce mot dans ta récitation';
+    b.onclick = ev => { ev.stopPropagation(); jouerBlob(r.son, r.debut, r.fin); };
+    d.append(b);
+  }
+  const bs = document.createElement('button'); bs.textContent = '▶ studio'; bs.disabled = true;
+  const bv = document.createElement('button'); bv.textContent = '▶ verset studio'; bv.disabled = true;
+  const sel = document.createElement('select');
+  sel.onclick = ev => ev.stopPropagation();
+  sel.onchange = () => { choixStudio[riwaya] = sel.value; localStorage.setItem('studio', JSON.stringify(choixStudio)); };
+  bs.onclick = ev => { ev.stopPropagation(); jouerStudio(v, i, sel.value); };
+  bv.onclick = ev => { ev.stopPropagation(); jouerStudio(v, 0, sel.value); };
+  fetch(`/direct/recitants?s=${sourate}&v=${v}&riwaya=${riwaya}`).then(x => x.json()).then(l => {
+    if (!l.length) { bs.textContent = 'pas de studio pour ce verset'; return; }
+    for (const x of l) sel.append(new Option(x.nom, x.id));
+    if (l.some(x => x.id === choixStudio[riwaya])) sel.value = choixStudio[riwaya];
+    bs.disabled = bv.disabled = false;
+  });
+  d.append(bs, bv, sel);
+  return d;
+}
+
+// ---------- écoute ----------
+let suiviEnCours = false, dernierSuivi = 0, nSouffle = 0;
+// suivi mot à mot pendant le souffle : où en est le récitant (sans correction, elle vient à la fin du souffle)
+async function suivre(trames) {
+  if (!position || ($('auto').checked && mode === 'cherche')) return;
+  suiviEnCours = true; const n = nSouffle;
+  try {
+    const f = new FormData();
+    f.append('audio', wav(trames), 's.wav'); f.append('sourate', sourate);
+    f.append('verset', position.verset); f.append('mot', position.mot); f.append('riwaya', riwaya);
+    const r = await (await fetch('/direct/suivi', { method: 'POST', body: f })).json();
+    if (r.ok && n === nSouffle && parle) marquerSuivi(r.debut, r.fin);
+  } catch {}
+  suiviEnCours = false;
+}
+function marquerSuivi(a, b) {
+  document.querySelectorAll('.courant').forEach(e => e.classList.remove('courant'));
+  for (let v = a.verset; v <= b.verset; v++)
+    for (let i = (v === a.verset ? a.mot : 1); i <= (v === b.verset ? b.mot : versets[v - 1].length); i++) {
+      const e = $(`w-${v}-${i}`); if (e && !e.classList.contains('lu') && !e.classList.contains('faute') && !e.classList.contains('conseil')) e.classList.add('entendu');
+    }
+  const e = $(`w-${b.verset}-${b.mot}`);
+  if (e) { e.classList.add('courant'); e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+let tampon = [], parle = false, silence = 0, voix = 0, plancher = 0.01, avantTampon = [];
+function trame(x) {                            // x : Float32Array de 320 échantillons
+  if (performance.now() < sourdineJusqua) { if (parle) { parle = false; tampon = []; } return; }
+  let e = 0; for (const v of x) e += v * v; e = Math.sqrt(e / x.length);
+  plancher = e < plancher ? 0.9 * plancher + 0.1 * e : plancher * 1.0015;
+  // seuil absolu bas : Chrome sur iPhone donne un micro très faible (crête 0,01 le 15.12) ; le seuil relatif fait le tri
+  const seuil = Math.max(plancher * 3.2, 0.0015), actif = e > seuil;
+  emaxRms = Math.max(emaxRms, e);
+  $('niveau').firstChild.style.width = Math.min(100, Math.sqrt(e) * 400) + '%';
+  $('niveau').classList.toggle('parle', parle);
+  if (!parle) {
+    avantTampon.push(x); if (avantTampon.length > AVANT * SR / TRAME) avantTampon.shift();
+    if (actif) { parle = true; tampon = [...avantTampon]; avantTampon = []; silence = 0; voix = 0; dernierSuivi = 0; nSouffle++; $('msg').textContent = 'écoute…'; }
+    return;
+  }
+  tampon.push(x);
+  if (actif) { silence = 0; voix += TRAME / SR; } else silence += TRAME / SR;
+  const duree = tampon.length * TRAME / SR;
+  if (!suiviEnCours && duree - dernierSuivi >= 0.7 && voix >= MIN_VOIX) { dernierSuivi = duree; suivre(tampon.slice()); }
+  if (silence >= SILENCE_FIN || duree >= MAX_SOUFFLE) {
+    parle = false;
+    const garde = silence >= SILENCE_FIN ? tampon.slice(0, tampon.length - Math.round((silence - 0.2) * SR / TRAME)) : tampon;
+    trace({ souffle: +duree.toFixed(1), voix: +voix.toFixed(1) });
+    if (voix >= MIN_VOIX) envoyer(garde);
+    tampon = [];
+  }
+}
+let reste = new Float32Array(0), phase = 0, recu = false, blocs = 0, emax = 0, emaxRms = 0, veille = null;
+// Le contexte audio tourne au débit natif de l'appareil (48 kHz sur iPhone : Safari donne un flux muet si on
+// impose 16 kHz au micro). On ramène ici à 16 kHz : moyenne sur chaque pas, ce qui coupe aussi les aigus.
+function versSR(bloc) {
+  const pas = ctx.sampleRate / SR; if (pas === 1) return bloc;
+  const n = Math.floor((bloc.length - phase) / pas), y = new Float32Array(Math.max(0, n));
+  for (let k = 0; k < n; k++) {
+    const a = Math.max(0, Math.floor(phase + k * pas)), b = Math.min(bloc.length, Math.floor(phase + (k + 1) * pas));
+    let s = 0; for (let j = a; j < b; j++) s += bloc[j]; y[k] = s / Math.max(1, b - a);
+  }
+  phase = phase + n * pas - bloc.length;
+  return y;
+}
+function recevoir(brut) {
+  recu = true; blocs++; for (let i = 0; i < brut.length; i += 64) emax = Math.max(emax, Math.abs(brut[i]));
+  const bloc = versSR(brut);
+  const x = new Float32Array(reste.length + bloc.length); x.set(reste); x.set(bloc, reste.length);
+  let i = 0; for (; i + TRAME <= x.length; i += TRAME) trame(x.slice(i, i + TRAME));
+  reste = x.slice(i);
+}
+async function demarrer(noeud) {
+  phase = 0; reste = new Float32Array(0); recu = false;
+  proc = ctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = ev => recevoir(ev.inputBuffer.getChannelData(0));
+  noeud.connect(proc); proc.connect(ctx.destination);   // sortie muette, nécessaire pour que le traitement tourne
+}
+function arreter() {
+  if (proc) { proc.disconnect(); proc = null; }
+  if (source) { source.disconnect(); source = null; }
+  if (lecture) { try { lecture.stop(); } catch {} lecture = null; }
+  if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; }
+  if (parle && voix >= MIN_VOIX) envoyer(tampon);
+  parle = false; tampon = [];
+  $('micro').textContent = 'Écouter le micro'; $('micro').classList.remove('arret');
+  $('niveau').firstChild.style.width = '0';
+}
+$('micro').onclick = async () => {
+  if (proc) { arreter(); return; }
+  trace({ etape: 'clic' }); $('msg').textContent = 'ouverture du micro…';
+  // Sur iPhone : demander le micro tout de suite (aucun await avant), et ne jamais attendre ctx.resume(),
+  // qui peut rester en suspens sur iOS.
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+  } catch (e) { trace({ etape: 'micro refusé', e: String(e) }); $('msg').textContent = 'micro refusé : ' + e.message; return; }
+  trace({ etape: 'micro ok', pistes: flux.getAudioTracks().map(t => t.label + ' ' + t.readyState) });
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume().then(() => trace({ etape: 'resume', etat: ctx.state }));
+  source = ctx.createMediaStreamSource(flux);
+  await demarrer(source);
+  trace({ etape: 'branché', etat: ctx.state, hz: ctx.sampleRate });
+  $('micro').textContent = 'Arrêter'; $('micro').classList.add('arret'); $('msg').textContent = 'récite, je suis';
+  clearInterval(veille); veille = setInterval(() => { if (!proc) { clearInterval(veille); return; }
+    trace({ etape: 'veille', rms: +emaxRms.toFixed(4), seuil: +Math.max(plancher * 3.2, 0.0015).toFixed(4), parle, etat: ctx.state }); emaxRms = 0; }, 5000);
+  setTimeout(() => { trace({ etape: '3 s', recu, blocs, max: +emax.toFixed(4), etat: ctx.state }); if (proc && !recu) $('msg').textContent = 'le micro ne donne aucun son (' + ctx.state + ', ' + ctx.sampleRate + ' Hz)'; }, 3000);
+};
+$('fichier').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  if (proc) arreter();
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+  lecture = ctx.createBufferSource(); lecture.buffer = buf;
+  lecture.connect(ctx.destination);                     // on l'entend
+  await demarrer(lecture);
+  lecture.onended = () => setTimeout(arreter, 600);
+  lecture.start();
+  $('micro').textContent = 'Arrêter'; $('micro').classList.add('arret'); $('msg').textContent = 'lecture du fichier…';
+  ev.target.value = '';
+};
+
+// ---------- envoi d'un souffle ----------
+function wav(trames) {
+  const n = trames.length * TRAME, b = new DataView(new ArrayBuffer(44 + 2 * n));
+  const ecr = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  ecr(0, 'RIFF'); b.setUint32(4, 36 + 2 * n, true); ecr(8, 'WAVEfmt '); b.setUint32(16, 16, true);
+  b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, SR, true); b.setUint32(28, 2 * SR, true);
+  b.setUint16(32, 2, true); b.setUint16(34, 16, true); ecr(36, 'data'); b.setUint32(40, 2 * n, true);
+  // gain : crête ramenée vers 0,5 (au plus ×40), le modèle a appris sur des enregistrements à niveau normal
+  let crete = 1e-4; for (const t of trames) for (const v of t) crete = Math.max(crete, Math.abs(v));
+  const g = Math.min(40, Math.max(1, 0.5 / crete));
+  let o = 44; for (const t of trames) for (const v0 of t) { const v = v0 * g; b.setInt16(o, Math.max(-1, Math.min(1, v)) * 32767, true); o += 2; }
+  return new Blob([b], { type: 'audio/wav' });
+}
+function envoyer(trames) {
+  const corps = wav(trames), duree = (trames.length * TRAME / SR).toFixed(1), parti = performance.now();
+  enAttente++; $('msg').textContent = 'analyse…';
+  file = file.then(async () => {
+    if ($('auto').checked && mode === 'cherche') return chercherPassage(corps, duree, parti);
+    if (!position) return;
+    const f = new FormData();
+    f.append('audio', corps, 'souffle.wav'); f.append('sourate', sourate);
+    f.append('verset', position.verset); f.append('mot', position.mot); f.append('niveau', $('niveauJuge').value); f.append('riwaya', riwaya);
+    try {
+      const r = await (await fetch('/direct/souffle', { method: 'POST', body: f })).json();
+      afficher(r, duree, performance.now() - parti, corps);
+      if (!r.reconnu && r.raison === 'passage non reconnu' && $('auto').checked && ++echecs >= 2) {
+        mode = 'cherche'; hyps = []; echecs = 0; lignee = null; $('msg').textContent = 'perdu le fil : je cherche le passage';
+      } else if (r.reconnu) echecs = 0;
+    } catch (e) { $('msg').textContent = 'erreur : ' + e.message; }
+    enAttente--; if (!enAttente) $('msg').textContent = proc ? 'récite, je suis' : 'prêt';
+  });
+}
+async function chercherPassage(corps, duree, parti) {
+  const f = new FormData();
+  f.append('audio', corps, 'souffle.wav'); f.append('hypotheses', JSON.stringify(hyps));
+  f.append('niveau', $('niveauJuge').value); f.append('riwaya', riwaya);
+  try {
+    const r = await (await fetch('/direct/chercher', { method: 'POST', body: f })).json();
+    hyps = r.hypotheses || hyps;
+    if (r.reconnu) {
+      const l = hyps.length ? hyps[0].debut : null;
+      if (l !== lignee) {             // l'hypothèse a changé : on efface ce qui avait été marqué sur l'ancienne
+        for (const id of provisoires) {
+          const e = $(`w-${id}`); if (e) e.classList.remove('lu', 'faute', 'conseil');
+          delete resultats[id.replace('-', ':')];
+        }
+        document.querySelectorAll('#fautes li[data-prov]').forEach(e => e.remove());
+        provisoires = []; lignee = l;
+      }
+      if (r.sourate !== sourate) await chargerSourate(r.sourate);
+      afficher(r, duree, performance.now() - parti, corps, true);
+      if (r.sur) { provisoires = []; document.querySelectorAll('#fautes li[data-prov]').forEach(e => delete e.dataset.prov); mode = 'suit'; echecs = 0; $('msg').textContent = `trouvé : sourate ${r.sourate}, je suis`; }
+      else $('msg').textContent = "j'hésite : " + r.candidats.map(c => `${c.sourate}:${c.verset}`).join(' ou ') + ' (continue)';
+    } else afficher(r, duree, performance.now() - parti, corps);
+  } catch (e) { $('msg').textContent = 'erreur : ' + e.message; }
+  enAttente--;
+}
+function afficher(r, duree, delai, son, provisoire) {
+  document.querySelectorAll('.courant, .entendu').forEach(e => e.classList.remove('courant', 'entendu'));
+  const ligne = document.createElement('div');
+  if (!r.reconnu) {
+    ligne.textContent = `souffle de ${duree} s : ${r.raison}`;
+    $('souffles').prepend(ligne); return;
+  }
+  let nf = 0;
+  for (const m of r.mots) {
+    const e = $(`w-${m.verset}-${m.mot}`); if (!e) continue;
+    m.son = son;
+    resultats[`${m.verset}:${m.mot}`] = m;
+    if (provisoire) provisoires.push(`${m.verset}-${m.mot}`);
+    e.classList.remove('lu', 'faute', 'conseil', 'entendu');
+    e.classList.add(m.ok ? (m.conseils.length ? 'conseil' : 'lu') : 'faute');
+    if (!m.ok) {
+      nf++;
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="ar">${m.texte}</span><span class="ou">sourate ${r.sourate || sourate}, verset ${m.verset}, mot ${m.mot}</span><ul></ul>`;
+      m.remarques.forEach((x, k) => li.querySelector('ul').append(ligneRemarque(m.verset, m.mot, m, k)));
+      if (provisoire) li.dataset.prov = '1';
+      li.append(boutonsEcoute(m.verset, m.mot, m));
+      li.onclick = () => { montrer(m.verset, m.mot); $(`w-${m.verset}-${m.mot}`).scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      $('fautes').prepend(li);
+    }
+  }
+  const d = r.debut, fin = r.mots.at(-1);
+  ligne.textContent = `${duree} s → v${d.verset}:${d.mot}–v${fin.verset}:${fin.mot}, ${nf ? nf + ' faute' + (nf > 1 ? 's' : '') : 'juste'} · réponse ${Math.round(delai)} ms`;
+  $('souffles').prepend(ligne);
+  placer(r.suivant);
+  if (!r.suivant) $('msg').textContent = 'fin de la sourate';
+}
+$('sourate').onchange = () => { mode = 'suit'; chargerSourate(); };
+$('riwaya').onchange = () => { placer({ verset: 1, mot: 1 }); mode = 'cherche'; hyps = []; chargerSourate(); };
+$('verset').onchange = () => { mode = 'suit'; placer({ verset: +$('verset').value, mot: 1 }); };
+$('auto').onchange = () => { mode = $('auto').checked ? 'cherche' : 'suit'; hyps = []; echecs = 0; provisoires = []; lignee = null; };
+chargerSourate();
+</script>
+</body>
+</html>

@@ -61,7 +61,31 @@ Stay online the first time: the app downloads the Quran fonts. After that, recit
 
 Texts, fonts, voices, models and software: [CREDITS.md](CREDITS.md). What the app does with your data: [PRIVACY.md](PRIVACY.md).
 
-**You may use Salam and share it. You may not sell it.** The terms are in [LICENSE](LICENSE). Texts, fonts, voices and models made by others keep their own terms, and several of them forbid commercial use. The source code is not public.
+**You may use Salam and share it. You may not sell it.** The terms are in [LICENSE](LICENSE). Texts, fonts, voices and models made by others keep their own terms, and several of them forbid commercial use.
+
+## Source code
+
+| Folder | Contents |
+|---|---|
+| `mobile/` | The app: Expo, React Native, ONNX Runtime |
+| `core/` | Quran text for both readings and recitation rules (stops, light and heavy letters, similar verses) |
+| `service/` | The same correction in Python, used to compare |
+| `app/` | Small web screen to recite live against the service |
+| `eval/` | Small test bench: false alarms and mistakes found |
+
+You need Node 22, and Android Studio or Xcode.
+
+```bash
+cd mobile
+npm ci
+npm run setup          # downloads the two models (46 MB) and checks them
+npm test
+npx expo run:android   # or: npm run setup:ios && npx expo run:ios
+```
+
+The models are on Hugging Face: [salam-hafs](https://huggingface.co/safisaf5/salam-hafs) and [salam-warsh](https://huggingface.co/safisaf5/salam-warsh). The app's interface and most code comments are in French.
+
+To test, report a mistake or send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## A problem?
 

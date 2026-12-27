@@ -1,0 +1,60 @@
+name: Salam corrected me wrongly
+description: A correct word marked as a mistake, or a mistake Salam did not see. / Un mot juste marqué en rouge, ou une faute que Salam n'a pas vue.
+labels: [correction]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Do not attach a recording of a voice.** You can write in French or English.
+        Les signalements sont publics : **ne joins pas d'enregistrement de ta voix.** Tu peux écrire en français.
+  - type: dropdown
+    id: sens
+    attributes:
+      label: What happened? / Que s'est-il passé ?
+      options:
+        - A correct word was marked as a mistake / Un mot juste a été marqué faux
+        - A real mistake was not seen / Une vraie faute n'a pas été vue
+        - Salam lost its place / Salam s'est perdu dans le texte
+    validations:
+      required: true
+  - type: dropdown
+    id: lecture
+    attributes:
+      label: Reading / Lecture
+      options: [Hafs, Warsh]
+    validations:
+      required: true
+  - type: input
+    id: ou
+    attributes:
+      label: Surah, verse and word / Sourate, verset et mot
+      placeholder: "2:255, « ٱلْقَيُّومُ »"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What you recited, and what Salam showed / Ce que tu as récité, et ce que Salam a affiché
+      description: Tap the red word and copy "expected" and "heard". / Touche le mot rouge et recopie « attendu » et « entendu ».
+    validations:
+      required: true
+  - type: dropdown
+    id: frequence
+    attributes:
+      label: Does it happen again? / Est-ce que ça recommence ?
+      options:
+        - Every time / À chaque fois
+        - Sometimes / Parfois
+        - I tried only once / Je n'ai essayé qu'une fois
+  - type: input
+    id: niveau
+    attributes:
+      label: Level (1 to 5) and mode / Niveau (1 à 5) et mode
+      placeholder: "3, Par cœur"
+  - type: input
+    id: telephone
+    attributes:
+      label: Phone, system and Salam version / Téléphone, système et version de Salam
+      placeholder: "Pixel 7, Android 16, Salam 1.2.9"
+    validations:
+      required: true

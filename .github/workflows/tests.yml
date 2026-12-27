@@ -1,0 +1,84 @@
+# Runs on every pull request. No secret is needed, so it works from a fork.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  files:
+    name: Files
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No recording and no signing key
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only --diff-filter=ACMR "$BASE"...HEAD > changed.txt
+          if grep -iE '\.(wav|mp3|m4a|opus|ogg|flac|aac|jks|keystore|p8|p12|pem|key|mobileprovision)$|(^|/)\.env' changed.txt; then
+            echo "::error::These files must not enter the repository: recordings of voices, signing keys, .env files."
+            exit 1
+          fi
+          if grep -E '^(mobile/assets/(coran|mushaf|tafsir)/|core/salam/donnees/)' changed.txt; then
+            echo "::warning::This pull request changes a text of the Quran or of its tafsir. It needs the source, edition and page."
+          fi
+
+  app:
+    name: App
+    if: github.event_name == 'pull_request' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/**/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            mobile/assets/model/salam.onnx
+            mobile/assets/model/salam-warsh.onnx
+          key: models-${{ hashFiles('mobile/scripts/telecharger.mjs') }}
+      - run: npm ci --no-fund --no-audit
+      - run: npm run setup
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+
+  python:
+    name: Rules and service
+    if: github.event_name == 'pull_request' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: service/requirements.txt
+      - run: pip install -q -r service/requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: models/hisnlabs-tajweed-v2
+          key: hisnlabs-${{ hashFiles('scripts/download_models.sh') }}
+      - run: PY=python ./scripts/download_models.sh service
+      - run: python -I core/tests/test_regles.py
+      - run: python -I service/tests/test_madd.py
+      - run: python -I service/tests/test_naql.py
+      - run: python -I service/tests/test_souffles.py

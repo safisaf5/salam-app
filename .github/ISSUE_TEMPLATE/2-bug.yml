@@ -1,0 +1,29 @@
+name: Something does not work
+description: A crash, a screen that is broken, a button that does nothing. / Un plantage, un écran cassé, un bouton qui ne fait rien.
+labels: [bug]
+body:
+  - type: textarea
+    id: quoi
+    attributes:
+      label: What happened, and what you expected / Ce qui s'est passé, et ce que tu attendais
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: How to see it again / Comment le revoir
+      placeholder: |
+        1. Open Al-Kahf in Warsh
+        2. Turn the phone
+  - type: input
+    id: telephone
+    attributes:
+      label: Phone, system and Salam version / Téléphone, système et version de Salam
+      placeholder: "iPhone 15, iOS 26.4, Salam 1.2.9"
+    validations:
+      required: true
+  - type: textarea
+    id: capture
+    attributes:
+      label: Screenshot / Capture d'écran
+      description: No recording of a voice, issues are public. / Pas d'enregistrement de voix, les signalements sont publics.

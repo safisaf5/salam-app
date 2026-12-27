@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9
+numpy>=1.26
+onnxruntime>=1.19
+faster-whisper>=1.0      # seulement pour le log-mel de Whisper
+quran-transcript>=0.6,<0.7   # texte uthmani et phonétiseur ; dès la 0.7, imam.py ne voit plus les madd (https://github.com/HisnLabs/tajweed/pull/4)
+levenshtein>=0.25
+huggingface_hub>=0.24
+pyyaml>=6.0
