@@ -2,9 +2,9 @@
 //  1. le mot en grand, ce qui a été entendu et ce qui était attendu ;
 //  2. écouter : « le mot » seul ou « avec les mots autour » (3 avant, 3 après), toi puis l'imam, au même endroit ;
 //  3. finir : « Corrigé » (le mot repasse en bleu) ou « Ce n'était pas une faute » (part dans les retours).
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRef, useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { C, P, POLICE_CORAN, policeDe } from '../theme';
 import { ecrire } from '../lib/polices';
 import { LecteurFlottant } from './Lecteur';
@@ -16,10 +16,10 @@ import { choisirRecitant, useRecitant, useRiwaya } from '../lib/preferences';
 import type { Faute } from '../lib/recitation';
 import { MAKHRAJ } from '../donnees/makhraj';
 import { passage } from '../donnees/minutage';
-import { recitantDe, recitantsDe, versetAudio, type Recitant } from '../donnees/recitants';
-import { arreterLecture, jouer } from '../lib/lecture';
+import { motParMot, recitantDe, recitantsDe, versetAudio, type Recitant } from '../donnees/recitants';
+import { abandonner, annoncer, encoreVoulue, arreterLecture, jouer } from '../lib/lecture';
 import { Lecture } from './icones';
-import { BoutonFermer, Choix, Filet, Losange, orTexte, Partie, SENS } from './Marge';
+import { Action, Choix, Feuille, Losange } from './Marge';
 
 /** « ح prononcé au lieu de خ » → { entendu: 'ح', attendu: 'خ' } */
 function lettres(remarques: string[]): { entendu: string; attendu: string } | null {
@@ -42,11 +42,11 @@ export function FeuilleFaute({ fautes, index, sourate, onFermer, onChanger, onCo
   nbMots: (f: Faute) => number;                                // du verset de la faute
 }) {
   const riwaya = useRiwaya();
-  const insets = useSafeAreaInsets();
   const [lent, setLent] = useState(false);
   const [portee, setPortee] = useState<Portee>('mot');
   const [joue, setJoue] = useState<'toi' | 'imam' | null>(null);
   const [souci, setSouci] = useState('');
+  const ecoute = useRef(0);   // la dernière écoute demandée : une plus ancienne qui finit n'éteint pas son bouton
   const recitant = recitantDe(useRecitant(), riwaya);
   useEffect(() => () => arreterLecture(), []);
   const faute = index == null ? null : fautes[index];
@@ -61,9 +61,10 @@ export function FeuilleFaute({ fautes, index, sourate, onFermer, onChanger, onCo
   const qpc = (t: string) => (riwaya === 'hafs' ? versQPC(t) : ecrire(riwaya, t));
 
   const marquer = (q: 'toi' | 'imam', p: Promise<unknown>) => {
+    const moi = ++ecoute.current;
     setJoue(q); setSouci('');
-    p.catch(() => setSouci(q === 'imam' ? 'Pas de connexion : l’imam ne peut pas être chargé.' : 'Le son de ce passage n’est plus disponible.'))
-      .finally(() => setTimeout(() => setJoue((x) => (x === q ? null : x)), 600));
+    p.catch(() => { if (moi === ecoute.current) setSouci(q === 'imam' ? 'Pas de connexion : l’imam ne peut pas être chargé.' : 'Le son de ce passage n’est plus disponible.'); })
+      .finally(() => setTimeout(() => { if (moi === ecoute.current) setJoue(null); }, 600));
   };
   const toi = () => {
     const zone = faute.zones.find(Boolean) ?? null;
@@ -73,31 +74,38 @@ export function FeuilleFaute({ fautes, index, sourate, onFermer, onChanger, onCo
     marquer('toi', jouer(faute.audio, a, b, vitesse));
   };
   const imam = (r: Recitant = recitant) => marquer('imam', (async () => {
-    const k = faute.mot - 1;
-    const v = await versetAudio(r, sourate, faute.verset, nbMots(faute), k);
-    const x = portee === 'contexte' ? passage(v.mots, Math.max(0, k - 3), Math.min(v.mots.length - 1, k + 3)) : passage(v.mots, k, k);
-    const info = { titre: r.nom ?? 'Imam', suivi: v.mots.length ? { s: sourate, v: faute.verset, mots: v.mots } : undefined };
-    return jouer(v.url, x?.debut ?? 0, x?.fin ?? null, vitesse, info);   // pas de minutage : le verset entier
+    const k = faute.mot - 1, n = annoncer(r.nom);
+    try {
+      const v = await versetAudio(r, sourate, faute.verset, nbMots(faute), k);
+      if (!encoreVoulue(n)) return;   // un autre imam a été touché entre-temps
+      const x = portee === 'contexte' ? passage(v.mots, Math.max(0, k - 3), Math.min(v.mots.length - 1, k + 3)) : passage(v.mots, k, k);
+      const info = { titre: r.nom, suivi: v.mots.length ? { s: sourate, v: faute.verset, mots: v.mots } : undefined };
+      // pas d'instants pour les mots chez ce récitant : le verset entier
+      await jouer(v.url, x?.debut ?? v.debut, x?.fin ?? v.fin, vitesse, info);
+    } catch (e) { abandonner(n); throw e; }
   })());
   const suivante = () => (index! + 1 < fautes.length ? onChanger(index!) : onFermer());   // la liste raccourcit : la suivante prend cette place
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" supportedOrientations={SENS} onRequestClose={onFermer}>
-      <View style={{ flex: 1, backgroundColor: C.fond, paddingLeft: insets.left, paddingRight: insets.right }}>
-        <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: P.demi, fontSize: 13, color: orTexte() }}>{index! + 1} sur {fautes.length} · verset {faute.verset}</Text>
-              <Text style={{ fontFamily: P.gras, fontSize: 24, color: grave ? C.fauteTexte : C.conseilTexte }}>{grave ? 'Faute' : 'Conseil'}</Text>
-            </View>
-            <BoutonFermer onPress={onFermer} />
-          </View>
-          <Filet style={{ marginTop: 10 }} />
+    <Feuille sur={`Verset ${faute.verset}, ${index! + 1} sur ${fautes.length}`} titre={grave ? 'À reprendre' : 'Un conseil'} couleur={grave ? C.fauteTexte : C.conseilTexte} onFermer={onFermer} pied={
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16, gap: 2, borderTopWidth: 1, borderTopColor: C.trait }}>
+        <LecteurFlottant enLigne />
+        <Action titre="C’est corrigé" onPress={() => { onCorrige(faute); suivante(); }} />
+        <View style={{ flexDirection: 'row' }}>
+          <Pressable onPress={() => { onPasFaute(faute); suivante(); }} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.encre }}>Ce n’était pas une faute</Text>
+          </Pressable>
+          {index! + 1 < fautes.length && (
+            <Pressable onPress={() => onChanger(index! + 1)} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+              <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Voir la suivante</Text>
+            </Pressable>
+          )}
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
+      </View>
+    }>
           {/* le mot, entouré de ses voisins en gris : on voit où il tombe dans la phrase */}
           {/* deux voisins de chaque côté, la ligne tient sur l'écran ; police du Complexe en Hafs, comme le texte */}
-          <Text numberOfLines={2} style={{ fontFamily: riwaya === 'hafs' ? POLICE_LIVRE : policeDe(riwaya), fontSize: 24, lineHeight: 92, textAlign: 'center', writingDirection: 'rtl', color: C.pale }}>
+          <Text numberOfLines={2} style={{ fontFamily: riwaya === 'hafs' ? POLICE_LIVRE : policeDe(riwaya), fontSize: 24, lineHeight: 92, marginTop: -14, marginBottom: -12, textAlign: 'center', writingDirection: 'rtl', color: C.pale }}>
             {autour.avant ? `${qpc(garde(autour.avant, -2))} ` : ''}
             <Text style={{ fontSize: 46, color: grave ? C.faute : C.conseilTexte }}>{qpc(faute.texte)}</Text>
             {autour.apres ? ` ${qpc(garde(autour.apres, 2))}` : ''}
@@ -119,7 +127,7 @@ export function FeuilleFaute({ fautes, index, sourate, onFermer, onChanger, onCo
             <View key={`c${i}`} style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ paddingTop: 7 }}><Losange plein taille={9} couleur={C.conseil} /></View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: P.demi, fontSize: 13, color: C.conseilTexte, marginBottom: 2 }}>Conseil</Text>
+                <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.conseilTexte, marginBottom: 2 }}>Conseil</Text>
                 <Text style={{ fontFamily: P.normal, fontSize: 16, lineHeight: 23, color: C.texte }}>{r}</Text>
               </View>
             </View>
@@ -127,67 +135,47 @@ export function FeuilleFaute({ fautes, index, sourate, onFermer, onChanger, onCo
 
           {/* écouter */}
           <View style={{ gap: 12 }}>
-            <Partie titre="Écouter" ar="اِسْتَمِعْ" style={{ paddingTop: 10, paddingBottom: 0 }} />
             <Choix valeur={portee} onChoisir={setPortee} choix={[{ v: 'mot', t: 'Le mot seul' }, { v: 'contexte', t: 'Avec les mots autour' }]} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Bouton couleur={C.faute} actif={joue === 'toi'} onPress={toi} titre="Toi" sous="ta récitation" />
               <Bouton couleur={C.cobalt} actif={joue === 'imam'} onPress={() => imam()} titre={recitant.nom} sous="référence" />
             </View>
-            <Pressable onPress={() => setLent(!lent)} accessibilityRole="switch" accessibilityState={{ checked: lent }}
-              style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 4, borderWidth: 1.2, borderColor: lent ? C.cobalt : C.trait, backgroundColor: lent ? C.cobaltClair : C.fond }}>
-              <Text style={{ fontFamily: P.demi, fontSize: 14, color: lent ? C.cobalt : C.doux }}>{lent ? '✓ ' : ''}Plus lent (0,75×)</Text>
-            </Pressable>
-            {!!souci && <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.fauteTexte }}>{souci}</Text>}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Pressable onPress={() => setLent(!lent)} accessibilityRole="switch" accessibilityState={{ checked: lent }} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 17, borderRadius: 22, justifyContent: 'center', backgroundColor: lent ? C.cobalt : C.cobaltClair, opacity: pressed ? 0.7 : 1 })}>
+                <Text style={{ fontFamily: P.demi, fontSize: 15, color: lent ? (C.sombre ? C.fond : '#fff') : C.cobalt }}>Plus lent</Text>
+              </Pressable>
+              <Pressable onPress={() => { onFermer(); setTimeout(() => router.push('/recitants'), 320); }} accessibilityRole="link" style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 17, borderRadius: 22, justifyContent: 'center', backgroundColor: C.cobaltClair, opacity: pressed ? 0.7 : 1 })}>
+                <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Tous les récitateurs</Text>
+              </Pressable>
+            </View>
+            {!motParMot(recitant) && <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux }}>Avec {recitant.nom}, on entend le verset entier : sa récitation n’est pas découpée mot par mot.</Text>}
+            {!!souci && <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.fauteTexte }}>{souci}</Text>}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {recitantsDe(riwaya).map((r) => {
                 const actif = r.id === recitant.id;
                 return (
                   <Pressable key={r.id} onPress={() => { choisirRecitant(r.id); imam(r); }} accessibilityRole="button" accessibilityState={{ selected: actif }}
-                    style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, backgroundColor: actif ? C.cobalt : C.fondDoux, alignItems: 'center' }}>
-                    <Text style={{ fontFamily: P.demi, fontSize: 13, color: actif ? (C.sombre ? C.fond : '#fff') : C.encre }}>{r.nom}</Text>
-                    <Text style={{ fontFamily: POLICE_CORAN, fontSize: 13, lineHeight: 22, color: actif ? (C.sombre ? C.fond : '#dbe5f8') : C.doux }}>{r.ar}</Text>
+                    style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: actif ? C.cobalt : C.fondDoux, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+                    <Text style={{ fontFamily: P.demi, fontSize: 15, color: actif ? (C.sombre ? C.fond : '#fff') : C.encre }}>{r.nom}</Text>
                   </Pressable>
                 );
               })}
             </ScrollView>
           </View>
 
-          {/* finir */}
-          <Filet style={{ marginTop: 8 }} />
-          <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux }}>
-            Redis le passage, puis marque le mot. Il reste en rouge tant qu’il n’est pas marqué.
+          <Text style={{ fontFamily: P.normal, fontSize: 13.5, lineHeight: 19, color: C.doux }}>
+            Le mot reste en rouge tant qu’il n’est pas marqué. Ton choix et ce son restent sur ton téléphone ; tu peux les envoyer depuis les Réglages pour améliorer la correction.
           </Text>
-          <View style={{ gap: 10 }}>
-            <Pressable onPress={() => { onCorrige(faute); suivante(); }} accessibilityRole="button"
-              style={({ pressed }) => ({ height: 54, borderRadius: 8, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-              <Text style={{ fontFamily: P.demi, fontSize: 17, color: C.sombre ? C.fond : '#fff' }}>✓  Corrigé</Text>
-            </Pressable>
-            <Pressable onPress={() => { onPasFaute(faute); suivante(); }} accessibilityRole="button"
-              style={({ pressed }) => ({ height: 50, borderRadius: 8, borderWidth: 1.2, borderColor: C.trait, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-              <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.doux }}>Ce n’était pas une faute</Text>
-            </Pressable>
-            {index! + 1 < fautes.length && (
-              <Pressable onPress={() => onChanger(index! + 1)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}>
-                <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Passer à la suivante sans marquer</Text>
-              </Pressable>
-            )}
-          </View>
-          <Text style={{ fontFamily: P.normal, fontSize: 12, lineHeight: 17, color: C.doux }}>
-            Ton choix et le son de ce passage restent sur ton téléphone. Tu peux les envoyer depuis Réglages pour aider à corriger les fausses alertes.
-          </Text>
-        </ScrollView>
-      </View>
-      <LecteurFlottant bas={34} />
-    </Modal>
+    </Feuille>
   );
 }
 
 function Lettre({ titre, lettre, couleur, fond }: { titre: string; lettre: string; couleur: string; fond: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: fond, borderRadius: 4, padding: 14, alignItems: 'center', gap: 2 }}>
-      <Text style={{ fontFamily: P.demi, fontSize: 13, color: couleur }}>{titre}</Text>
-      <Text style={{ fontFamily: POLICE_CORAN, fontSize: 44, lineHeight: 80, color: couleur }}>{lettre}</Text>
-      <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux, textAlign: 'center' }}>{MAKHRAJ[lettre]}</Text>
+    <View style={{ flex: 1, backgroundColor: fond, borderRadius: 22, paddingHorizontal: 12, paddingVertical: 13, alignItems: 'center' }}>
+      <Text style={{ fontFamily: P.demi, fontSize: 14.5, color: couleur }}>{titre}</Text>
+      <Text allowFontScaling={false} style={{ fontFamily: POLICE_CORAN, fontSize: 40, lineHeight: 98, marginTop: -30, color: couleur }}>{lettre}</Text>
+      <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 19, marginTop: -4, color: C.encre, textAlign: 'center' }}>{MAKHRAJ[lettre]}</Text>
     </View>
   );
 }
@@ -195,14 +183,14 @@ function Lettre({ titre, lettre, couleur, fond }: { titre: string; lettre: strin
 function Bouton({ titre, sous, onPress, couleur, actif }: { titre: string; sous: string; onPress: () => void; couleur: string; actif: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={titre === 'Toi' ? 'Écouter ta récitation' : `Écouter ${titre}`}
-      style={({ pressed }) => ({ flex: 1, minHeight: 64, borderRadius: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10,
+      style={({ pressed }) => ({ flex: 1, minHeight: 64, borderRadius: 32, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 10,
         backgroundColor: couleur, opacity: pressed || actif ? 0.8 : 1 })}>
       <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
         <Lecture taille={14} />
       </View>
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={{ fontFamily: P.demi, fontSize: 16, color: C.sombre ? C.fond : '#fff' }}>{titre}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: P.normal, fontSize: 12, color: C.sombre ? C.fond : 'rgba(255,255,255,0.8)' }}>{sous}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: P.normal, fontSize: 13.5, color: C.sombre ? C.fond : 'rgba(255,255,255,0.9)' }}>{sous}</Text>
       </View>
     </Pressable>
   );

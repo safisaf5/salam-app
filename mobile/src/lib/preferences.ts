@@ -1,14 +1,15 @@
 // Préférences partagées entre écrans (sourate, niveau, imam de référence), gardées sur le téléphone d'un lancement à l'autre.
 import { ecrireJSON, lireJSON } from './stockage';
 import { useSyncExternalStore } from 'react';
-import { appliquerTheme } from '../theme';
+import { Appearance } from 'react-native';
+import { appliquerTheme, themeDuMoment } from '../theme';
 
 import type { Niveau as N } from '../moteur/niveaux';
 /** 'auto' : chaque passage a son niveau (progression) ; 1-5 : niveau fixe partout */
 export type Niveau = 'auto' | N;
 export type Affichage = 'livre' | 'continu' | 'versets' | 'traduction';
 export type Riwaya = 'hafs' | 'warsh';
-interface Prefs { sourate: number; niveau: Niveau; recitant: string; recitantWarsh?: string; taille: number; affichage: Affichage; riwaya: Riwaya; arabe: boolean; traduction: boolean; phonetique?: boolean; theme?: string; accent?: string | null; rouge?: string | null; garderFautes: boolean; proposerGarder?: boolean; tajwid: boolean; lectureAuto: boolean; maqams?: boolean;
+interface Prefs { sourate: number; niveau: Niveau; recitant: string; recitantWarsh?: string; taille: number; affichage: Affichage; riwaya: Riwaya; arabe: boolean; traduction: boolean; phonetique?: boolean; theme?: string; v13?: boolean; accent?: string | null; rouge?: string | null; garderFautes: boolean; proposerGarder?: boolean; tajwid: boolean; lectureAuto: boolean; maqams?: boolean; histoires?: boolean; verrouille?: boolean;
   /** dernier verset vu, pour rouvrir l'app au même endroit (numéroté dans la lecture en cours) */
   place?: { s: number; v: number; riwaya: Riwaya };
   reprise?: { s: number; v: number; quand: number; riwaya?: Riwaya } }
@@ -22,7 +23,13 @@ if ((prefs.affichage as string) === 'pages') prefs.affichage = 'livre';  // anci
 if ((prefs.niveau as string) === 'apprenant') prefs.niveau = 'auto';
 if ((prefs.niveau as string) === 'strict') prefs.niveau = 5;
 
-appliquerTheme(prefs.theme ?? 'zellige', prefs.accent, prefs.rouge);
+// 1.3 : le thème d'origine devient « automatique » (zellige le jour, Coran bleu la nuit) ; un autre thème choisi reste
+if (!prefs.theme || (prefs.theme === 'zellige' && !prefs.v13)) prefs.theme = 'auto';
+prefs.v13 = true;
+const themeVu = () => themeDuMoment(prefs.theme ?? 'auto', Appearance.getColorScheme() === 'dark');
+appliquerTheme(themeVu(), prefs.accent, prefs.rouge);
+// le téléphone passe du clair au sombre : l'app suit tout de suite
+Appearance.addChangeListener(() => { if ((prefs.theme ?? 'auto') !== 'auto') return; appliquerTheme(themeVu(), prefs.accent, prefs.rouge); abonnes.forEach((f) => f()); });
 
 const abonnes = new Set<() => void>();
 function changer(p: Partial<Prefs>) {
@@ -48,6 +55,14 @@ export const useTajwid = () => useSyncExternalStore(abonner, () => prefs.tajwid 
 /** les maqams : éteints au départ, les savants ne sont pas d'accord sur leur usage */
 export const choisirMaqams = (v: boolean) => changer({ maqams: v });
 export const useMaqams = () => useSyncExternalStore(abonner, () => prefs.maqams === true);
+/** iPhone : continuer d'écouter quand le téléphone se verrouille ou qu'on passe à une autre app. Éteint au départ : le micro ne
+ *  reste jamais ouvert sans qu'on l'ait choisi */
+export const choisirVerrouille = (v: boolean) => changer({ verrouille: v });
+export const ecouteVerrouille = () => prefs.verrouille === true;
+export const useVerrouille = () => useSyncExternalStore(abonner, ecouteVerrouille);
+/** petites histoires : le dessin posé au début d'un passage qui raconte une histoire, dans le texte continu */
+export const choisirHistoires = (v: boolean) => changer({ histoires: v });
+export const useHistoires = () => useSyncExternalStore(abonner, () => prefs.histoires !== false);
 export const choisirProposerGarder = (v: boolean) => changer({ proposerGarder: v });
 export const useProposerGarder = () => useSyncExternalStore(abonner, () => prefs.proposerGarder !== false);
 export const useGarderFautes = () => useSyncExternalStore(abonner, () => prefs.garderFautes !== false);
@@ -74,6 +89,8 @@ export const noterPlace = (s: number, v: number) => {
   if (s !== prefs.sourate || (x && x.s === s && x.v === v && x.riwaya === prefs.riwaya)) return;
   changer({ place: { s, v, riwaya: prefs.riwaya } });
 };
+/** où l'on s'était arrêté de lire, dans la lecture ouverte */
+export const useOuReprendre = () => useSyncExternalStore(abonner, () => (prefs.place && prefs.place.riwaya === prefs.riwaya ? prefs.place : null));
 let versionCible = 0;
 export const allerA = (s: number, v: number) => { cible = { s, v }; versionCible++; changer({ sourate: s }); };
 /** change à chaque demande : un verset de la sourate déjà ouverte ne change pas la sourate, l'écran doit le savoir */
@@ -94,9 +111,10 @@ export const useLignes = () => {
 
 // Personnalisation : thème de couleurs, couleur principale et couleur des fautes (null : celles du thème)
 export const choisirTheme = (o: { theme?: string; accent?: string | null; rouge?: string | null }) => {
-  const n = { theme: o.theme ?? prefs.theme ?? 'zellige', accent: o.accent !== undefined ? o.accent : prefs.accent ?? null, rouge: o.rouge !== undefined ? o.rouge : prefs.rouge ?? null };
+  const n = { theme: o.theme ?? prefs.theme ?? 'auto', accent: o.accent !== undefined ? o.accent : prefs.accent ?? null, rouge: o.rouge !== undefined ? o.rouge : prefs.rouge ?? null };
   if (o.theme && o.accent === undefined) n.accent = null;   // nouveau thème : sa propre couleur principale
-  appliquerTheme(n.theme, n.accent, n.rouge);
+  prefs = { ...prefs, ...n };
+  appliquerTheme(themeVu(), n.accent, n.rouge);
   changer(n);
 };
-export const useTheme = () => useSyncExternalStore(abonner, () => `${prefs.theme ?? 'zellige'}|${prefs.accent ?? ''}|${prefs.rouge ?? ''}`);
+export const useTheme = () => useSyncExternalStore(abonner, () => `${prefs.theme ?? 'auto'}|${prefs.accent ?? ''}|${prefs.rouge ?? ''}|${themeVu()}`);

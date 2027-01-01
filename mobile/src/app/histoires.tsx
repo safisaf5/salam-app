@@ -1,5 +1,6 @@
 // Histoires : tous les récits et les paraboles du Coran au même endroit, par personnage ou par sourate. On en ouvre un : il est
 // raconté simplement, puis viennent ses passages, verset par verset, avec leur traduction.
+import { Panneau } from '../composants/Verre';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Image, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -32,7 +33,7 @@ function Rangee({ r, sous, ouvrir }: { r: Recit; sous: string; ouvrir: () => voi
       <Dessin r={r} taille={44} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: P.demi, fontSize: 16, lineHeight: 21, color: C.encre }}>{r.titre}</Text>
-        <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux, marginTop: 1 }}>{sous}</Text>
+        <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux, marginTop: 1 }}>{sous}</Text>
       </View>
     </Pressable>
   );
@@ -75,10 +76,11 @@ function Histoire({ r, riwaya, fermer }: { r: Recit; riwaya: 'hafs' | 'warsh'; f
   const ref = (n: Note) => { const x = riwaya === 'warsh' ? passageWarsh(n.s, n.v, n.a) : { de: n.v, a: n.a }; return `${SOURATES[n.s - 1].nom} ${x.de}${x.a > x.de ? ` à ${x.a}` : ''}`; };
   useEffect(() => { let la = true; texteDuCoran(riwaya).then((c) => { if (la) setCoran(c); }, () => {}); return () => { la = false; }; }, [riwaya]);
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}>
-      <Pressable onPress={fermer} accessibilityRole="button" hitSlop={10} style={{ paddingTop: 14, paddingBottom: 6, alignSelf: 'flex-start' }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 60 }}>
+      <Pressable onPress={fermer} accessibilityRole="button" hitSlop={10} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6, alignSelf: 'flex-start' }}>
         <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>‹ Toutes les histoires</Text>
       </Pressable>
+      <Panneau style={{ paddingTop: 14, paddingBottom: 20 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 12 }}>
         <Dessin r={r} taille={92} />
         <Text accessibilityRole="header" style={{ flex: 1, fontFamily: P.gras, fontSize: 23, lineHeight: 29, color: C.encre }}>{r.titre}</Text>
@@ -88,18 +90,19 @@ function Histoire({ r, riwaya, fermer }: { r: Recit; riwaya: 'hafs' | 'warsh'; f
         {!!r.note && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ paddingTop: 6 }}><Losange plein taille={8} couleur={C.conseil} /></View>
-            <Text style={{ flex: 1, fontFamily: P.normal, fontSize: 13, lineHeight: 19, color: C.doux }}>À savoir : {r.note}</Text>
+            <Text style={{ flex: 1, fontFamily: P.normal, fontSize: 14, lineHeight: 19, color: C.doux }}>À savoir : {r.note}</Text>
           </View>
         )}
       </View>
+      </Panneau>
       {savoir.length > 0 && (
         <>
           <Partie titre="Pour aller plus loin" />
-          <ASavoir notes={savoir} ou={ref} />
+          <Panneau style={{ paddingVertical: 6 }}><ASavoir notes={savoir} ou={ref} /></Panneau>
         </>
       )}
       <Partie titre={r.passages.length > 1 ? `Les ${r.passages.length} passages` : 'Le passage'} />
-      {r.passages.map(([s, de, a]) => <Passage key={`${riwaya}${s}:${de}`} coran={coran} s={s} de={de} a={a} riwaya={riwaya} />)}
+      <Panneau style={{ paddingVertical: 6 }}>{r.passages.map(([s, de, a]) => <Passage key={`${riwaya}${s}:${de}`} coran={coran} s={s} de={de} a={a} riwaya={riwaya} />)}</Panneau>
     </ScrollView>
   );
 }
@@ -130,33 +133,35 @@ export default function Histoires() {
       </Pressable>
     );
   };
-  const bloc = { borderBottomWidth: 1, borderBottomColor: C.trait } as const;
+  const bloc = (i: number) => ({ borderTopWidth: i ? 1 : 0, borderTopColor: C.trait });
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }} edges={['top', 'left', 'right']}>
       <EnTete titre="Histoires" ar="القَصَص" onFermer={() => fermerEcran()} />
       {ouverte ? <Histoire key={ouverte.id} r={ouverte} riwaya={riwaya} fermer={() => setOuverte(null)} /> : (
-        <ScrollView ref={liste} onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={64} contentOffset={{ x: 0, y: y.current }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}>
-          <TextInput value={q} onChangeText={setQ} placeholder={`Chercher parmi ${RECITS.length} récits et paraboles`} placeholderTextColor={C.pale} underlineColorAndroid="transparent" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Chercher une histoire"
-            style={{ marginTop: 14, height: 44, borderRadius: 8, paddingHorizontal: 14, backgroundColor: C.fondDoux, fontFamily: P.normal, fontSize: 16, color: C.texte }} />
+        <ScrollView ref={liste} onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={64} contentOffset={{ x: 0, y: y.current }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 60 }}>
+          <TextInput value={q} onChangeText={setQ} placeholder={`Chercher parmi ${RECITS.length} récits et paraboles`} placeholderTextColor={C.doux} underlineColorAndroid="transparent" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Chercher une histoire"
+            style={{ marginTop: 14, minHeight: 50, borderRadius: 25, paddingHorizontal: 20, backgroundColor: C.panneau, borderWidth: 1, borderColor: C.trait, fontFamily: P.normal, fontSize: 16, color: C.texte }} />
           {trouves ? (
-            <View style={{ paddingTop: 10 }}>
+            <Panneau style={{ marginTop: 12, paddingVertical: 4 }}>
               {trouves.length === 0 && <Text style={{ fontFamily: P.normal, fontSize: 15, color: C.doux, paddingVertical: 14 }}>Aucune histoire avec ce mot.</Text>}
               {trouves.map((r) => <Rangee key={r.id} r={r} sous={ou(r)} ouvrir={() => setOuverte(r)} />)}
-            </View>
+            </Panneau>
           ) : (
             <>
               <Choix style={{ paddingTop: 12 }} valeur={ordre} onChoisir={(v) => { setOrdre(v); setGroupe(null); }} choix={[{ v: 'qui', t: 'Par personnage' }, { v: 'ou', t: 'Par sourate' }]} />
-              {ordre === 'qui' ? GROUPES.map((g) => (
-                <View key={g.titre} style={bloc}>
+              <Panneau style={{ marginTop: 12, paddingVertical: 2 }}>
+              {ordre === 'qui' ? GROUPES.map((g, i) => (
+                <View key={g.titre} style={bloc(i)}>
                   {tete(g.titre, g.titre, g.recits.length)}
                   {groupe === g.titre && <View style={{ paddingBottom: 10 }}>{g.recits.map((r) => <Rangee key={r.id} r={r} sous={ou(r)} ouvrir={() => setOuverte(r)} />)}</View>}
                 </View>
-              )) : sourates.map(({ s, l }) => (
-                <View key={s.n} style={bloc}>
+              )) : sourates.map(({ s, l }, i) => (
+                <View key={s.n} style={bloc(i)}>
                   {tete(`s${s.n}`, `${s.n}. ${s.nom}`, l.length)}
                   {groupe === `s${s.n}` && <View style={{ paddingBottom: 10 }}>{l.map(({ r, v, a }) => { const x = riwaya === 'warsh' ? passageWarsh(s.n, v, a) : { de: v, a }; return <Rangee key={`${r.id}${v}`} r={r} sous={x.a > x.de ? `Versets ${x.de} à ${x.a}` : `Verset ${x.de}`} ouvrir={() => setOuverte(r)} />; })}</View>}
                 </View>
               ))}
+              </Panneau>
             </>
           )}
         </ScrollView>

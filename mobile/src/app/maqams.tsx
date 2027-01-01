@@ -1,5 +1,6 @@
 // Les maqams (essai) : les apprendre, les reconnaître à l'oreille, et voir lequel suit sa propre récitation. Éteint au départ : on
 // l'allume dans les Réglages. La mélodie n'est jamais comptée comme une faute, et l'app ne note pas la beauté de la voix.
+import { Panneau } from '../composants/Verre';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -27,20 +28,21 @@ export default function Maqams() {
   const g = useMaqamsGardes();
   const texte = { fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux } as const;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }} edges={['top', 'left', 'right']}>
       <EnTete titre="Maqams" ar="المقامات" onFermer={() => { arreterExemple(); fermerEcran(); }} />
-      <Choix<Onglet> role="tab" style={{ paddingHorizontal: 20, paddingTop: 8 }} valeur={onglet} onChoisir={(v) => { arreterExemple(); setOnglet(v); }}
+      <Choix<Onglet> role="tab" style={{ paddingHorizontal: 14, paddingTop: 12 }} valeur={onglet} onChoisir={(v) => { arreterExemple(); setOnglet(v); }}
         choix={[{ v: 'apprendre', t: 'Apprendre' }, { v: 'oreille', t: 'À l’oreille' }, { v: 'voix', t: 'Ma voix' }]} />
-      <ScrollView key={onglet} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 }}>
+      <ScrollView key={onglet} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 120 }}>
         {onglet === 'apprendre' && (
           <>
-            <Text style={{ ...texte, paddingBottom: 6 }}>
+            <Text style={{ ...texte, paddingHorizontal: 6, paddingBottom: 12 }}>
               Un maqam est une famille de mélodies : quelques notes, une note de repos où la phrase revient, et une couleur. Les récitateurs en utilisent surtout huit.
             </Text>
-            {MAQAMS.map((m) => {
+            <Panneau>
+            {MAQAMS.map((m, rang) => {
               const ok = ouverte === m.id;
               return (
-                <View key={m.id} style={{ borderBottomWidth: 1, borderBottomColor: C.trait }}>
+                <View key={m.id} style={{ borderTopWidth: rang ? 1 : 0, borderTopColor: C.trait }}>
                   <Pressable onPress={() => { arreterExemple(); setOuverte(ok ? null : m.id); }} accessibilityRole="button" accessibilityState={{ expanded: ok }}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, opacity: pressed ? 0.55 : 1 })}>
                     <Text style={{ flex: 1, fontFamily: ok ? P.gras : P.demi, fontSize: 17, color: ok ? C.cobalt : C.encre }}>{m.nom}</Text>
@@ -51,6 +53,7 @@ export default function Maqams() {
                 </View>
               );
             })}
+            </Panneau>
             <Partie titre="La voix des exemples" />
             <Choix valeur={g.aigue ? 'aigue' : 'grave'} onChoisir={(v) => choisirAigue(v === 'aigue')} choix={[{ v: 'grave', t: 'Grave' }, { v: 'aigue', t: 'Aiguë' }]} />
             <Text style={{ ...texte, paddingTop: 8 }}>Les phrases sont fredonnées par l’app, sans instrument et sans les mots du Coran.</Text>

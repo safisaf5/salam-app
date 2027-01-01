@@ -101,5 +101,71 @@ for (const dit of ['ءِيَاااايَ', 'ءَِاايَ', 'ءِءَاايَ']
 assert.ok(sons(warsh, 27, 37).includes('ءَااتَاانِيَللَااه'));                  // « ءَاتَىٰنِيَ ٱللَّهُ » ; à l'arrêt, le ya tombe
 assert.ok(attendu(warsh.mots(27, 37, 6, 8)).phonemes.endsWith('ءَااتَاااان'));
 
+// Warsh, « allâtî » (« celles qui ») : le Complexe l'écrit comme « allatî » (« celle qui »), sans signe pour son « â » long. Dix mots,
+// dans toutes leurs formes ; les 68 autres restent courts
+const celles = ['4:15:1', '4:23:13', '4:23:21', '4:23:26', '4:34:22', '4:126:16', '12:50:16', '24:58:4', '33:50:7', '33:50:25'];
+const longs: string[] = [], courts: string[] = [];
+for (const v of warsh.versets) for (const [k, p] of v.p.entries()) {
+  if (!/لتِے\u0653?$/.test(v.t[k])) continue;
+  const formes = Object.values(p), long = formes.filter(([ph]) => ph.includes('للَااتِ'));
+  assert.ok(long.length === 0 || long.length === formes.length, `${v.s}:${v.v}:${k + 1} : une forme oubliée`);
+  for (const [ph, us] of long) assert.ok(us.some((u) => u[5] === 'NormalMaddRule' && u[6] === 'ا' && ph.slice(u[0], u[1]) === 'اا'), `${v.s}:${v.v} : madd naturel`);
+  (long.length ? longs : courts).push(`${v.s}:${v.v}:${k + 1}`);
+}
+assert.deepEqual(longs, celles);
+assert.equal(courts.length, 68);
+// v14 a appris ces mots avec un « a » court : les deux longueurs passent, à tous les niveaux et sans conseil. Une autre faute reste vue
+const quatre15 = sons(warsh, 4, 15);
+assert.ok(quatre15.startsWith('وَللَااتِۦۦيَا'), quatre15);
+for (const dit of ['للَااتِ', 'للَاتِ', 'للَتِ']) for (const niveau of [4, 5] as const) {
+  const m = dire(warsh, 4, 15, quatre15.replace('للَااتِ', dit), niveau);
+  assert.deepEqual([fautes(m), m[0].conseils], [[], []], `${dit}, niveau ${niveau}`);
+}
+assert.deepEqual(fautes(dire(warsh, 4, 15, quatre15.replace('للَااتِ', 'للَاافِ'), 5)), ['1:letter']);
+assert.deepEqual(fautes(dire(hafs, 4, 15, sons(hafs, 4, 15).replace('للَااتِ', 'للَتِ'), 5)), ['1:NormalMaddRule']);   // Hafs : le modèle l'entend bien
+
+// 17:7, « لِيَسُـُٔواْ » : « li-yasû'û », avec un « û » long avant la hamza, que le texte du Complexe n'écrit pas
+const dix7 = sons(warsh, 17, 7), yasu = 'لِيَسُۥۥۥۥۥۥءُۥۥ';
+assert.ok(dix7.includes(yasu), dix7);
+for (const [n, attendues] of [[6, []], [5, []], [2, ['12:MottaselMaddRule']], [0, ['12:MottaselMaddRule']]] as const) {
+  assert.deepEqual(fautes(dire(warsh, 17, 7, dix7.replace(yasu, `لِيَسُ${'ۥ'.repeat(n)}ءُۥۥ`), 5)), attendues, `17:7, ${n} temps`);
+}
+// un souffle avec deux madd naturels seulement, dont un tenu parce que le récitant s'y arrête (« فَلَهَا ») : le tempo se prend sur
+// l'autre, et un « û » de 2,6 s n'est pas trop court. Raccourci à 0,8 s, il l'est
+for (const [duree, attendues] of [[2.6, []], [0.8, ['6:MottaselMaddRule']]] as const) {
+  const entendu = attendu(warsh.mots(17, 7, 6, 13)).phonemes.replace(yasu, 'لِيَسُۥۥۥۥۥءُۥۥ');
+  const temps: number[] = []; let t = 0;
+  const longs2 = new Map([['هَاا', 1.16], ['ذَاا', 0.4], ['جَااااااء', 2.7], ['سُۥۥۥۥۥء', duree]]);
+  for (let i = 0; i < entendu.length;) {
+    const x = [...longs2].find(([k]) => entendu.startsWith(k, i)), n = x ? x[0].replace(/ء$/, '').length : 1;
+    for (let k = 0; k < n; k++) { temps.push(t); t += x && k ? x[1] / (n - 1) : 0.1; }
+    i += n;
+  }
+  const m = analyser({ entendu, probs: [...entendu].map(() => 1), temps: [...temps, t] }, { mots: warsh.mots(17, 7, 6, 13), finDeVerset: false, niveau: 5, duree: t }).mots;
+  assert.deepEqual(fautes(m), attendues, `17:7, « û » de ${duree} s`);
+}
+// 29:1, « أَلَٓمِّٓ اَحَسِبَ » : enchaîné, le « mîm » prend la voyelle de la hamza ; après un souffle, la hamza se dit
+const vingt9 = sons(warsh, 29, 1);
+assert.ok(vingt9.startsWith('ءَلِفلَااااااممممِۦۦۦۦۦۦمَحَسِبَ'), vingt9);
+assert.ok(attendu(warsh.mots(29, 1, 1)).phonemes.startsWith('ءَحَسِبَ'));
+assert.equal(attendu(warsh.mots(29, 1, 1, 2)).phonemes, 'ءَحَسِبڇ');
+for (const dit of [vingt9, vingt9.replace('مَحَسِبَ', 'مءَحَسِبَ')]) assert.deepEqual(fautes(dire(warsh, 29, 1, dit, 5)), []);
+assert.deepEqual(fautes(dire(warsh, 29, 1, vingt9.replace('مَحَسِبَ', 'مَحَسِنَ'), 5)), ['2:letter']);
+
+// sourate 42 : « حم عسق » fait deux versets en Hafs, un seul en Warsh, où le 2e commence par « لَهُۥ »
+const qui42 = sons(warsh, 42, 1);
+assert.ok(qui42.startsWith('حَاامِۦۦۦۦۦۦمعَيييييںںںسِۦۦۦۦۦۦںںںقَااااااف'), qui42);
+assert.ok(sons(warsh, 42, 2).startsWith('لَهُۥۥمَاا'), sons(warsh, 42, 2));
+assert.deepEqual(fautes(dire(warsh, 42, 2, sons(warsh, 42, 2), 5)), []);
+assert.deepEqual(fautes(dire(warsh, 42, 2, sons(warsh, 42, 2).replace('لَهُۥۥ', 'لَهُ'), 5)), ['1:NormalMaddRule']);
+
+// « سِيٓءَ » (11:76, 29:33) et « سِيٓـَٔتْ » (67:28) : v14 les a appris sans voyelle, et c'est ainsi qu'il écrit une lecture juste
+for (const [s, v, son] of [[11, 76, 'سيءَبِهِم'], [29, 33, 'سيءَبِهِم'], [67, 28, 'سيءَتوُجُۥۥهُ']] as const) {
+  assert.ok(sons(warsh, s, v).includes(son), `${s}:${v}`);
+  assert.deepEqual(fautes(dire(warsh, s, v, sons(warsh, s, v), 5)), []);
+}
+// aucun son attendu ne garde un signe de madd : ce serait un mot que le phonétiseur n'a pas su lire, donc toujours signalé
+for (const c of [hafs, warsh]) for (const v of c.versets) for (const p of v.p) for (const [ph] of Object.values(p)) assert.ok(!ph.includes('\u0653'), `${v.r ?? 'hafs'} ${v.s}:${v.v}`);
+
 const total = (n: Record<string, number>) => Object.values(n).reduce((a, b) => a + b, 0);
 console.log(`madd ok (Hafs ${total(h)}, Warsh ${total(w)} ; naql ok)`);

@@ -9,6 +9,7 @@ verset d'avant, l : dernier mot lié au verset d'après, b : verset d'un seul mo
 En Warsh, « d » et « s » gardent la hamza que le naql fait tomber : on la prononce après une reprise de souffle.
 Warsh : v14, le modèle de l'app, a appris « kana » pour « كَانَ » et l'écrit même quand on dit « kâna ». Les données de l'app gardent donc
 cette attente (eval/resultats/warsh-alif-long.md). Au prochain modèle Warsh, ajouter --alifs-longs.
+« allâtî » (dix mots) est attendu long ; src/moteur/analyse.ts y accepte aussi le « a » court de v14 (eval/resultats/warsh-allati.md).
 --verifier N : compare la reconstruction à imam.expected sur N passages tirés au hasard.
 
   .venv/bin/python mobile/scripts/precalculer_coran.py                    → mobile/assets/coran/hafs.coran
@@ -49,10 +50,9 @@ def mots(s: int, v: int) -> tuple[list[str], list[str]]:
     import warsh
     from salam import texte_warsh as tw
     brut = tw.verset(s, v)
-    hw = Aya(s, v).get().uthmani.split(" ") if (v == 1 and s in warsh.MUQATTAAT) or (s, v) == (42, 2) else None
-    ph = tw.mots_phonetiseur(warsh, " ".join(brut), ALIFS)
-    if hw:  # lettres isolées du début de sourate : écriture de Hafs, seule lue par le phonétiseur
-        ph[0] = ph.pleins[0] = hw[0]
+    lettres = [Aya(s, 1)] if v == 1 and s in warsh.MUQATTAAT else []
+    if lettres and s == 42: lettres.append(Aya(42, 2))  # « حم عسق » : deux versets en Hafs, un seul en Warsh
+    ph = tw.mots_phonetiseur(warsh, " ".join(brut), ALIFS, tuple(x.get().uthmani.split(" ")[0] for x in lettres))
     assert len(ph) == len(brut), (s, v)
     return brut, ph
 

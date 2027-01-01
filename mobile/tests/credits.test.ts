@@ -12,7 +12,8 @@ const tout = JSON.stringify(CREDITS);
 const SITES: Record<string, [string, string]> = {
   'static.qurancdn.com': ['Quran Foundation', 'Quran Foundation'], 'verses.quran.foundation': ['Quran Foundation', 'Quran Foundation'],
   'api.quran.com': ['Quran Foundation', 'Quran Foundation'], 'verses.quran.com': ['Quran Foundation', 'Quran Foundation'],
-  'fonts.qurancomplex.gov.sa': ['Complexe du roi Fahd', 'Complexe du roi Fahd'], 'fonts.gstatic.com': ['Google Fonts', 'Google Fonts'],
+  'qurancomplex.gov.sa': ['Complexe du roi Fahd', 'Complexe du roi Fahd'], 'fonts.gstatic.com': ['Google Fonts', 'Google Fonts'],
+  'www.mp3quran.net': ['mp3quran.net', 'mp3quran.net'], 'cdn.mp3quran.net': ['mp3quran.net', 'mp3quran.net'], 'api.qurancdn.com': ['Quran Foundation', 'Quran Foundation'],
   'raw.githubusercontent.com': ['GitHub', 'GitHub'], 'everyayah.com': ['EveryAyah', 'EveryAyah'], 'huggingface.co': ['DeepFilterNet', 'Hugging Face'],
 };
 const vus = new Set<string>();

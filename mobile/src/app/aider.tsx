@@ -1,13 +1,16 @@
 // « Aider Salam » : une personne volontaire donne son accord, lit des passages, réécoute, garde, puis envoie elle-même son
 // fichier. Trois vues : l'accord (nouvelle personne), les étapes une par une, et le bilan. On s'arrête quand on veut : tout
 // est gardé au fur et à mesure. Plusieurs personnes peuvent passer sur le même téléphone, chacune avec son code.
+import { Panneau } from '../composants/Verre';
+import { ecrireMot } from '../composants/ecriture';
+import { POLICE_LIVRE, versQPC } from '../composants/Livre';
 import { Redirect } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, BackHandler, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { C, chiffresArabes, P, policeDe } from '../theme';
-import { Bande, Carreaux, LigneB, RAYON, TitrePartie } from '../composants/Carreaux';
+import { encreBande, Bande, Carreaux, LigneB, RAYON, TitrePartie } from '../composants/Carreaux';
 import { Action } from '../composants/Marge';
 import { LecteurFlottant } from '../composants/Lecteur';
 import { controler, etapes, type Defaut, type Etape } from '../donnees/aider';
@@ -68,9 +71,9 @@ function Accord({ autres }: { autres: Personne[] }) {
   );
   const complet = !!(profil.voix && profil.langue && profil.niveau && profil.riwaya) && mineur != null && ok.mesurer && (!mineur || ok.representant);
   return (
-    <View style={{ flex: 1, backgroundColor: C.fond }}>
-      <Bande haut={false} sur="Salam" titre="Prêter ta voix" onFermer={fermerEcran} />
-      <ScrollView contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingTop: 18, paddingBottom: 32 + insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: C.fondMenu }}>
+      <Bande haut={false} titre="Prêter ta voix" onFermer={fermerEcran} />
+      <ScrollView contentContainerStyle={{ paddingLeft: 14 + insets.left, paddingRight: 14 + insets.right, paddingTop: 16, paddingBottom: 32 + insets.bottom }}>
         <Texte>
           L’app se trompe encore, surtout avec les voix qui ne sont pas celles d’un imam. En lisant quelques passages, tu l’aides à mieux entendre tout le monde. Tu n’as pas besoin de bien réciter : tes hésitations et tes fautes comptent autant que le reste.
         </Texte>
@@ -78,12 +81,12 @@ function Accord({ autres }: { autres: Personne[] }) {
         {autres.length > 0 && (
           <>
             <TitrePartie>Reprendre</TitrePartie>
-            <View style={{ borderTopWidth: 1, borderTopColor: C.trait }}>
+            <Panneau>
               {autres.map((x, i) => (
                 <LigneB key={x.code} titre={`Code ${x.code}`} texte={`${Object.keys(x.prises).length} passage${Object.keys(x.prises).length > 1 ? 's enregistrés' : ' enregistré'}${x.partage ? ', fichier déjà préparé' : ''}`}
                   derniere={i === autres.length - 1} onPress={() => choisirPersonne(x.code)} droite={<Text style={{ fontFamily: P.gras, fontSize: 16, color: C.cobalt }}>›</Text>} />
               ))}
-            </View>
+            </Panneau>
           </>
         )}
 
@@ -103,7 +106,7 @@ function Accord({ autres }: { autres: Personne[] }) {
           <Texte>Rien ne part tout seul. À la fin, tu envoies toi-même ton fichier à la personne qui t’a proposé Salam. Il contient ta voix, un code et les réponses ci-dessus, jamais ton nom.</Texte>
           <Texte>Un professeur de Coran peut écouter les enregistrements pour noter les fautes. Ils ne seront ni publiés ni vendus. Pour les faire supprimer, il suffit de donner ton code à cette personne.</Texte>
         </View>
-        <View style={{ borderTopWidth: 1, borderTopColor: C.trait }}>
+        <Panneau>
           <LigneB titre="Mesurer l’app avec ma voix" texte="Nécessaire pour participer." droite={oui('mesurer', 'Mesurer l’app avec ma voix')} />
           <LigneB titre="Entraîner l’app avec ma voix" texte="C’est ce qui l’améliore le plus." droite={oui('entrainer', 'Entraîner l’app avec ma voix')} />
           <LigneB titre="Donner l’app entraînée à d’autres" texte="L’app seulement. Les enregistrements ne sont jamais donnés." droite={oui('distribuer', 'Donner l’app entraînée à d’autres')} derniere={!mineur && profil.riwaya === 'warsh'} />
@@ -112,11 +115,11 @@ function Accord({ autres }: { autres: Personne[] }) {
               texte="Une quinzaine de versets où l’on te demande une faute précise, pour apprendre à l’app à la reconnaître. Si tu préfères ne pas le faire avec le Coran, laisse éteint." />
           )}
           {mineur && <LigneB titre="Un parent est d’accord" texte="Pour les moins de 18 ans, un parent ou un représentant légal lit cette page et donne son accord." droite={oui('representant', 'Un parent est d’accord')} derniere />}
-        </View>
+        </Panneau>
         <View style={{ height: 20 }} />
         <Action titre="Commencer" disabled={!complet} onPress={() => commencer(profil as Profil, { entrainer: ok.entrainer, distribuer: ok.distribuer, expres: ok.expres && profil.riwaya !== 'warsh', mineur: !!mineur })} />
         {/* toujours là, seulement invisible : la page ne bouge pas sous le doigt pendant qu'on donne ses accords */}
-        <Text accessibilityElementsHidden={complet} importantForAccessibility={complet ? 'no-hide-descendants' : 'auto'} style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, minHeight: 36, color: C.doux, marginTop: 10, opacity: complet ? 0 : 1 }}>{mineur && !ok.representant ? 'Il manque une réponse, le premier point ou l’accord d’un parent.' : 'Réponds à chaque question et accepte au moins le premier point.'}</Text>
+        <Text accessibilityElementsHidden={complet} importantForAccessibility={complet ? 'no-hide-descendants' : 'auto'} style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, minHeight: 36, color: C.doux, marginTop: 10, opacity: complet ? 0 : 1 }}>{mineur && !ok.representant ? 'Il manque une réponse, le premier point ou l’accord d’un parent.' : 'Réponds à chaque question et accepte au moins le premier point.'}</Text>
       </ScrollView>
     </View>
   );
@@ -162,19 +165,20 @@ function Lire({ p, e, rang, total, onBilan }: { p: Personne; e: Etape; rang: num
 
   const { de, a } = refDe(e, riwaya);
   const k = e.consigne;
-  const police = policeDe(riwaya);
+  const police = riwaya === 'hafs' ? POLICE_LIVRE : policeDe(riwaya);
   const gros = { fontFamily: police, fontSize: 30, lineHeight: 66, color: C.texte } as const;
   return (
-    <View style={{ flex: 1, backgroundColor: C.fond }}>
-      <Bande haut={false} sur={`Passage ${rang} sur ${total}`} titre={`${SOURATES[e.s - 1].nom} ${de === a ? de : `${de}-${a}`}`} onFermer={() => quitter(fermerEcran)}>
-        <View style={{ height: 5, borderRadius: RAYON, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 14, overflow: 'hidden' }}>
+    <View style={{ flex: 1, backgroundColor: C.fondMenu }}>
+      <Bande haut={false} titre={`${SOURATES[e.s - 1].nom} ${de === a ? de : `${de}-${a}`}`} onFermer={() => quitter(fermerEcran)}>
+        <Text style={{ fontFamily: P.demi, fontSize: 15, color: encreBande() }}>Passage {rang} sur {total}</Text>
+        <View style={{ height: 5, borderRadius: RAYON, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 10, overflow: 'hidden' }}>
           <View style={{ width: `${((rang - 1) / total) * 100}%`, height: 5, backgroundColor: '#e8d6a6' }} />
         </View>
       </Bande>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingTop: 18, paddingBottom: 24 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingLeft: 14 + insets.left, paddingRight: 14 + insets.right, paddingTop: 16, paddingBottom: 24 }}>
         {k ? (
-          <View style={{ backgroundColor: C.conseilFond, borderRadius: RAYON, padding: 14, gap: 4 }}>
-            <Text style={{ fontFamily: P.demi, fontSize: 13, color: C.conseilTexte }}>{k.type === 'aucune' ? 'Une hésitation, exprès' : 'Une faute, exprès'}</Text>
+          <View style={{ backgroundColor: C.conseilFond, borderRadius: 24, padding: 18, gap: 4 }}>
+            <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.conseilTexte }}>{k.type === 'aucune' ? 'Une hésitation, exprès' : 'Une faute, exprès'}</Text>
             <Text style={{ fontFamily: P.gras, fontSize: 19, lineHeight: 26, color: C.encre }}>{k.titre}</Text>
             <Text style={{ fontFamily: P.normal, fontSize: 15, lineHeight: 22, color: C.texte }}>{k.texte}</Text>
           </View>
@@ -185,7 +189,7 @@ function Lire({ p, e, rang, total, onBilan }: { p: Personne; e: Etape; rang: num
           <Text style={{ ...gros, textAlign: 'right', writingDirection: 'rtl', marginTop: 14 }}>
             {Array.from({ length: a - de + 1 }, (_, i) => coran.verset(e.s, de + i)).map((v) => (
               <Text key={v.v}>
-                {v.t.map((m, i) => <Text key={i}><Text style={k?.mot === i + 1 ? { color: C.cobalt, backgroundColor: C.cobaltClair } : undefined}>{ecrire(riwaya, m)}</Text>{i === v.t.length - 1 ? '\u00A0' : ' '}</Text>)}
+                {v.t.map((m, i) => <Text key={i}><Text style={k?.mot === i + 1 ? { color: C.cobalt, backgroundColor: C.cobaltClair } : undefined}>{riwaya === 'hafs' ? versQPC(m) : ecrireMot(riwaya, m)}</Text>{i === v.t.length - 1 ? '\u00A0' : ' '}</Text>)}
                 <Text style={{ color: C.cobalt, fontSize: 24 }}>{ecrire(riwaya, `\u06DD${chiffresArabes(v.v)}`)}{' '}</Text>
               </Text>
             ))}
@@ -246,14 +250,14 @@ function Bilan({ p, liste, reste, onContinuer }: { p: Personne; liste: Etape[]; 
     setEnvoi(null);
   };
   return (
-    <View style={{ flex: 1, backgroundColor: C.fond }}>
-      <Bande haut={false} sur="Prêter ta voix" titre={reste ? 'Où tu en es' : 'Merci !'} onFermer={fermerEcran} />
-      <ScrollView contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingTop: 18, paddingBottom: 110 + insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: C.fondMenu }}>
+      <Bande haut={false} titre={reste ? 'Où tu en es' : 'Merci !'} onFermer={fermerEcran} />
+      <ScrollView contentContainerStyle={{ paddingLeft: 14 + insets.left, paddingRight: 14 + insets.right, paddingTop: 16, paddingBottom: 110 + insets.bottom }}>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           {[[`${faites.length} / ${liste.length}`, 'passages'], [minutes(secondes), 'de récitation'], [p.code, 'ton code']].map(([a, b]) => (
-            <View key={b} style={{ flex: 1, backgroundColor: C.fondDoux, borderRadius: RAYON, padding: 12 }}>
+            <View key={b} style={{ flex: 1, backgroundColor: C.panneau, borderRadius: 22, padding: 14 }}>
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: P.gras, fontSize: 24, color: C.encre }}>{a}</Text>
-              <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux }}>{b}</Text>
+              <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>{b}</Text>
             </View>
           ))}
         </View>
@@ -270,8 +274,8 @@ function Bilan({ p, liste, reste, onContinuer }: { p: Personne; liste: Etape[]; 
         {passees > 0 && <LienTexte titre={passees > 1 ? `Reprendre les ${passees} passages laissés de côté` : 'Reprendre le passage laissé de côté'} onPress={() => { reprendrePassees(p.code); onContinuer(); }} />}
 
         {faites.length > 0 && <TitrePartie>Tes passages</TitrePartie>}
-        {faites.length > 0 && <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux, paddingBottom: 10 }}>Touche un passage pour l’écouter.</Text>}
-        <View style={{ borderTopWidth: faites.length ? 1 : 0, borderTopColor: C.trait }}>
+        {faites.length > 0 && <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux, paddingBottom: 10 }}>Touche un passage pour l’écouter.</Text>}
+        {faites.length > 0 && <Panneau>
           {faites.map((e, i) => {
             const { de, a } = refDe(e, p.profil.riwaya), x = p.prises[e.id];
             const nom = `${SOURATES[e.s - 1].nom} ${de === a ? de : `${de}-${a}`}`;
@@ -283,7 +287,7 @@ function Bilan({ p, liste, reste, onContinuer }: { p: Personne; liste: Etape[]; 
               <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: i === faites.length - 1 ? 0 : 1, borderBottomColor: C.trait }}>
                 <Pressable onPress={ecouter} accessibilityRole="button" accessibilityLabel={`Écouter ${nom}`} style={({ pressed }) => ({ flex: 1, paddingVertical: 12, opacity: pressed ? 0.55 : 1 })}>
                   <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>{nom}</Text>
-                  <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux, marginTop: 3 }}>{`${minutes(x.duree)}${defaut}${e.consigne ? `. ${e.consigne.titre}` : ''}`}</Text>
+                  <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux, marginTop: 3 }}>{`${minutes(x.duree)}${defaut}${e.consigne ? `. ${e.consigne.titre}` : ''}`}</Text>
                 </Pressable>
                 <Pressable onPress={refaire} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Refaire ${nom}`} style={({ pressed }) => ({ paddingVertical: 12, opacity: pressed ? 0.55 : 1 })}>
                   <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.cobalt }}>Refaire</Text>
@@ -291,7 +295,7 @@ function Bilan({ p, liste, reste, onContinuer }: { p: Personne; liste: Etape[]; 
               </View>
             );
           })}
-        </View>
+        </Panneau>}
 
         <TitrePartie>Ce téléphone</TitrePartie>
         <LienTexte titre="Passer à une autre personne" onPress={() => choisirPersonne(null)} />

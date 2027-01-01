@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'ch.safwan'
+version = '1.0.0'
+android {
+  namespace "ch.safwan.salamwidget"
+  defaultConfig { versionCode 1; versionName '1.0.0' }
+}
+
+// les versets du jour sont ceux du widget iPhone : un seul fichier, copié dans l'app à la compilation
+abstract class CopierVersets extends DefaultTask {
+  @InputFile @PathSensitive(PathSensitivity.NONE) abstract RegularFileProperty getSource()
+  @OutputDirectory abstract DirectoryProperty getSortie()
+  @TaskAction void copier() { sortie.file('salam_widget_versets.json').get().asFile.bytes = source.get().asFile.bytes }
+}
+def copierVersets = tasks.register('copierVersets', CopierVersets) {
+  source = file('../../../targets/widget/versets.json')
+}
+androidComponents {
+  onVariants(selector().all()) { it.sources.assets?.addGeneratedSourceDirectory(copierVersets) { t -> t.sortie } }
+}

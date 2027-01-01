@@ -4,18 +4,19 @@ import { etatUnite, reussir, uniteDe, unites } from './progression';
 import { titreNiveau, type Niveau } from '../moteur/niveaux';
 import type { Niveau as ChoixNiveau } from './preferences';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
-import { avantDeJouer, jouer } from './lecture.ts';
+import { arreterLecture, avantDeJouer, jouer } from './lecture.ts';
 import { entendre } from '../moteur/ecoute.ts';
-import { corriger, FENETRE_SUIVI, justeAvant, normaliser, PAS_REPERAGE, PAS_SUIVI, Reechantillonneur, sourate, Souffles, suivre, suivreFin, SR, type MotCorrige, type MotSourate, type Souffle } from '../moteur/direct.ts';
+import { corriger, FENETRE_SUIVI, justeAvant, PAS_REPERAGE, PAS_SUIVI, Reechantillonneur, sourate, Souffles, suivre, suivreFin, SR, type MotCorrige, type MotSourate, type Souffle } from '../moteur/direct.ts';
 import { calibrer, deuxLectures, ressources, toutLeCoran, type Ressources, type Riwaya } from './ressources.ts';
 import { INDICES_MAX_RIWAYA, indiceRiwaya, SOUFFLES_MAX_RIWAYA, trancher } from '../moteur/riwaya.ts';
 import { construire, type Mushaf } from '../moteur/mushaf.ts';
 import { chercher, choisir, mesurer, resserrer, SUR_MAX, surMax } from '../moteur/recherche.ts';
 import { apresPreambule, preambule, reperer, type Lieu } from '../moteur/reperage.ts';
 import { basmalaSeule, formule, FORMULES, motsBasmala, ouvreRakaa } from '../moteur/priere.ts';
-import { noterReprise } from './preferences';
+import { ecouteVerrouille, noterReprise } from './preferences';
+import { interrompreActivite, reprendreActivite } from './activite';
 import { ecrireWav } from './wav.ts';
 import { ESSAI, lireClip } from './essai.ts';
 import { sansEntendu } from './suivi.ts';
@@ -72,6 +73,9 @@ const DECOUPAGE = require('../donnees/mushaf.json');
 /** priere : on écoute sans s'arrêter, on reconnaît les paroles de la prière et on suit la récitation où qu'elle aille.
  *  changerSourate : appelé quand la récitation passe dans une autre sourate (trouvée dans tout le Coran).
  *  lectureAuto : au début de chaque séance, reconnaître Hafs ou Warsh ; changerRiwaya bascule l'app sur l'autre. */
+/** continuer d'écouter app de côté : sur iPhone seulement, Android demanderait un service permanent */
+const continuer = () => Platform.OS === 'ios' && ecouteVerrouille();
+
 export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'auto',
   opts: { priere?: boolean; changerSourate?: (s: number) => void; riwaya?: Riwaya; garderFautes?: boolean;
     lectureAuto?: boolean; changerRiwaya?: (r: Riwaya) => void; proposerGarder?: boolean } = {}): Seance {
@@ -158,7 +162,7 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
     const t = sourate(res.coran, numero);
     // les fautes gardées de cette sourate reviennent en rouge
     // en prière, la page repart propre : pas de fautes d'entraînement qui reviennent
-    const g = optsRef.current.priere ? {} : fautesDe(riwaya, numero);
+    const g = journal.current ? {} : fautesDe(riwaya, numero);
     const e: Record<number, EtatMot> = {};
     for (const f of Object.values(g)) if (f.place < t.length) e[f.place] = f.ok ? 'conseil' : 'faute';
     setMots(t); motsRef.current = t; sourateRef.current = numero; setEtats(e); setFautes(g); fautesRef.current = g; fautesPour.current = numero;
@@ -197,7 +201,7 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
   // enregistre les fautes de la sourate affichée dès qu'elles changent (pas en mode prière : rak‘a après rak‘a, elles repartent à zéro)
   const fautesPour = useRef(0);
   useEffect(() => {
-    if (fautesPour.current !== numero || optsRef.current.priere || res?.riwaya !== riwaya) return;
+    if (fautesPour.current !== numero || journal.current || res?.riwaya !== riwaya) return;
     garderFautes(riwaya, numero, fautes);
   }, [fautes]);
 
@@ -649,6 +653,7 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
     try { await demarrerVraiment(depart); } finally { demarrage.current = false; }
   }, [stream, riwaya, niveauCorrection]);
   const demarrerVraiment = async (depart?: number) => {
+    arreterLecture();   // sur Android, le micro entendrait l'imam et l'app le corrigerait
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
       Alert.alert('Salam n’a pas accès au micro', 'Sans le micro, l’app ne peut pas t’écouter. Le son reste sur ton téléphone.', [
@@ -689,6 +694,7 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
     journal.current = optsRef.current.priere ? { debut: Date.now(), fin: 0, rakaat: 0, formules: {}, salams: [], passages: [], fautes: [] } : null;
   };
 
+  const retablirRef = useRef(() => {});
   const clore = useCallback(async () => {
     // on attend que les derniers souffles soient compris : ils comptent dans le récap et dans l'historique
     const j = journal.current, id = seanceCourante();
@@ -723,6 +729,8 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
       }
       setBilanPriere(j);
     }
+    // la page redevient celle des exercices, avec ses fautes gardées : vidée pour la prière, elle les effaçait au souffle suivant
+    if (j) { fautesPour.current = 0; retablirRef.current(); }
   }, [riwaya, appliquer, niveauPour]);
 
   // souffleur : en prière, pendant la sourate (pas la Fatiha ni les formules), un silence de plus de 2,5 s au milieu
@@ -749,6 +757,20 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
     cloture.current = fin;
   }, [stream, clore]);
 
+  // quitter l'app ou verrouiller le téléphone ferme le micro, sauf si l'on a choisi de continuer (iPhone, Réglages). En prière, la
+  // séance reste ouverte et reprend au retour
+  useEffect(() => {
+    if (!ecoute) return;
+    const a = AppState.addEventListener('change', (e) => {
+      if (continuer() || !flux.current) return;
+      if (e === 'active') { reprendreActivite(); return; }
+      if (e !== 'background') return;
+      if (optsRef.current.priere) { try { stream.stop(); } catch { /* déjà coupé */ } interrompreActivite(); return; }
+      arreter(); setMessage('L’écoute s’est arrêtée quand tu as quitté l’app. Touche le micro pour reprendre.');
+    });
+    return () => a.remove();
+  }, [ecoute, arreter, stream]);
+
   // le micro peut se taire sans prévenir (appel, Siri, app mise de côté). En prière, on le rouvre dès que possible ;
   // sinon la séance se termine et on le dit. Hors prière, deux minutes sans voix arrêtent aussi l'écoute : l'écran
   // reste allumé pendant qu'elle tourne.
@@ -757,7 +779,11 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
     let relance = false;
     const t = setInterval(async () => {
       if (!flux.current || relance) return;
-      const maintenant = Date.now();
+      const maintenant = Date.now(), cachee = AppState.currentState === 'background';
+      // app de côté sans le réglage : le micro est fermé exprès, on ne le rouvre qu'au retour. Avec lui, dix minutes sans voix
+      // ferment l'écoute, même en prière : personne ne doit laisser le micro ouvert toute la nuit
+      if (cachee && !continuer()) return;
+      if (cachee && maintenant - derniereVoix.current > 600000) { arreter(); return; }
       if (maintenant - dernierTampon.current > 4000) {
         if (!optsRef.current.priere) { arreter(); setMessage('Le micro a été coupé (appel, autre app…). Touche le micro pour reprendre.'); return; }
         relance = true;
@@ -800,6 +826,7 @@ export function useRecitation(numero: number, niveauCorrection: ChoixNiveau = 'a
     for (const f of Object.values(g)) if (f.place < t.length) e[f.place] = f.ok ? 'conseil' : 'faute';
     setEtats(e); setFautes(g); fautesRef.current = g; fautesPour.current = numeroRef.current;
   }, []);
+  retablirRef.current = retablir;
 
   // développement seulement : lit un WAV 16 bits servi par le Mac et le pousse comme s'il venait du micro
   const simuler = useCallback(async (url: string) => {

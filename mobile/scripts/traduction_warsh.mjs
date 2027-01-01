@@ -41,6 +41,9 @@ for (let s = 1; s <= 114; s++) {
   // verset Hafs de chaque mot Warsh (pour les imams Warsh d'EveryAyah numérotés comme Hafs)
   const hafsDe = new Array(m).fill(-1);
   for (let i = 0; i < n; i++) if (apparie[i] && hafsDe[vers[i]] < 0) hafsDe[vers[i]] = a[i].v;
+  // un mot sans pendant suit le mot d'avant ; le premier mot d'un verset Warsh suit celui d'après (17:44, 19:91, 26:216, 36:69, 42:3
+  // et 91:15 renvoyaient sinon au verset Hafs précédent)
+  for (let j = m - 2; j >= 0; j--) if (hafsDe[j] < 0 && b[j].i === 0 && b[j + 1].v === b[j].v) hafsDe[j] = hafsDe[j + 1];
   for (let j = 0; j < m; j++) if (hafsDe[j] < 0) hafsDe[j] = j ? hafsDe[j - 1] : 1;
   for (let j = 0; j < m; j++) {
     const cle = `${s}:${b[j].v}`;
@@ -59,7 +62,7 @@ for (let s = 1; s <= 114; s++) {
   for (const [i, x] of res.entries()) if (!x.length) { vides++; if (vides <= 40) console.log('vide', `${s}:${i + 1}`); }
 }
 writeFileSync(new URL('../src/donnees/traduction_warsh.json', import.meta.url), JSON.stringify({ fr }));
-writeFileSync(new URL('../src/donnees/waqf_warsh.json', import.meta.url), JSON.stringify(waqfW));
+// signes de pause affichés en Warsh : ceux du mushaf Warsh du Complexe (scripts/waqf_warsh.py), plus ceux de Hafs reportés ici
 for (const [cle, seg] of Object.entries(versHafs)) if (seg.length === 1 && String(seg[0][1]) === cle.split(':')[1]) delete versHafs[cle];
 writeFileSync(new URL('../src/donnees/versets_warsh_hafs.json', import.meta.url), JSON.stringify(versHafs));
 writeFileSync(new URL('../src/donnees/nb_versets_warsh.json', import.meta.url), JSON.stringify(fr.map((x) => x.length)));

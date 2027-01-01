@@ -25,6 +25,7 @@ export const FICHES: Fiche[] = [
         exemples: [{ ar: 'حَذَرَ ٱلْمَوْتِۚ وَٱللَّهُ', ref: '2:19' }] },
       { signe: 'ۛ ۛ', titre: 'Arrêt à l’un des deux (mu‘ânaqa)', texte: 'Deux groupes de trois points se suivent. On s’arrête à l’un ou à l’autre, jamais aux deux.',
         exemples: [{ ar: 'لَا رَيْبَۛ فِيهِۛ هُدًى', ref: '2:2', note: 'Soit « aucun doute », soit « aucun doute en lui ».' }] },
+      { titre: 'En Warsh, un seul signe', texte: 'Le mushaf Warsh n’emploie que ۖ, et il y marque un arrêt : on peut s’arrêter là, puis reprendre au mot suivant. Ces arrêts sont ceux de l’imam al-Habti, suivis au Maghreb. L’app les montre quand tu lis en Warsh.' },
       { signe: '۝', titre: 'Fin de verset', texte: 'S’arrêter à la fin de chaque verset est la sunna, même si la phrase continue au verset suivant.' },
     ],
   },
@@ -53,7 +54,7 @@ export const FICHES: Fiche[] = [
         exemples: [{ ar: 'كَانَتْ قَوَارِيرَا۠', ref: '76:15' }] },
       { signe: '۩', titre: 'Prosternation (sajda)', texte: 'Verset de prosternation : on se prosterne une fois en le récitant. Il y en a quinze dans le Coran.',
         exemples: [{ ar: 'وَٱسْجُدْ وَٱقْتَرِب۩', ref: '96:19' }] },
-      { signe: '۞', titre: 'Quart de hizb', texte: 'Ornement en marge qui marque le début d’un quart de hizb (un huitième de juz’). Il ne change rien à la lecture.' },
+      { signe: '۞', titre: 'Quart de hizb', texte: 'Ornement qui marque le début d’un quart de hizb dans le mushaf Hafs, d’un huitième dans le mushaf Warsh. Il ne change rien à la lecture.' },
     ],
   },
   {
@@ -147,6 +148,11 @@ export const FICHES: Fiche[] = [
 export const SENS_SIGNES: Record<string, { titre: string; texte: string }> = Object.fromEntries(
   FICHES.slice(0, 2).flatMap((f) => f.points.filter((p) => p.signe).flatMap((p) => p.signe!.split(' ').map((s) => [s, { titre: p.titre, texte: p.texte }]))),
 );
+
+/** en Warsh, ۖ n'a pas le même sens qu'en Hafs */
+export const ARRET_WARSH = { titre: 'Arrêt (mushaf Warsh)', texte: 'On peut s’arrêter ici et reprendre au mot suivant. Ce sont les arrêts de l’imam al-Habti, suivis au Maghreb.' };
+/** ce que demande un signe, dans la lecture ouverte */
+export const sensDe = (s: string, riwaya: string) => (riwaya === 'warsh' && s === '\u06D6' ? ARRET_WARSH : SENS_SIGNES[s]);
 
 /** sites pour aller plus loin : on renvoie vers eux plutôt que de recopier leur contenu */
 export const LIENS: { titre: string; texte: string; url: string }[] = [

@@ -152,6 +152,10 @@ export function analyser(x: Entendu, d: Demande): Analyse {
       const m = d.mots[w.index];
       if (ref.riwaya === 'warsh' && n.rule === 'dropped' && ['ي', 'يَ', 'و', 'وَ'].includes(e) && m && n.pos === ref.spans[k]?.[0]
           && (m.verset.p[m.k].d ?? m.verset.p[m.k].m)[0][0] === 'ء') return false;
+      // Warsh, « allâtî » (« celles qui », dix fois) : v14 a appris ces mots avec un « a » court, et l'écrit souvent ainsi quand le
+      // « â » est bien dit. Les deux longueurs passent, jusqu'au prochain modèle Warsh (eval/resultats/warsh-allati.md)
+      if (ref.riwaya === 'warsh' && n.rule === 'NormalMaddRule' && n.heard === 0 && typeof n.pos === 'number'
+          && ref.phonemes.slice(n.pos - 3, n.pos + 4) === 'للَااتِ') return false;
       return true;
     });
     if (garde.length !== w.notes.length) { w.notes = garde; w.ok = w.ok || !garde.length; }

@@ -1,6 +1,7 @@
 // « La sourate » : ce qui aide à la retenir. D'abord la façon d'apprendre qui lui va, puis les repères écrits à la main, ses scènes si
 // elle raconte, et ce que l'app trouve dans le texte :
 // refrains, débuts et fins qui reviennent, rime, versets à ne pas confondre avec le mot qui change.
+import { Panneau } from './Verre';
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -19,7 +20,7 @@ const PAIRES: [number, number, number, number][] = require('../donnees/semblable
 // ce que l'oreille entend sur la dernière lettre
 const SON: Record<string, string> = { نم: 'n » ou « m', ا: 'a', ه: 'h', ن: 'n', م: 'm', ر: 'r', د: 'd', ب: 'b', ل: 'l', ق: 'q', ت: 't', س: 's', ك: 'k', ي: 'i', ط: 't', ظ: 'z', ز: 'z', ف: 'f', ع: '‘', ء: '’', ج: 'j', ص: 's', ض: 'd', ث: 'th', ح: 'h', ش: 'ch', خ: 'kh', غ: 'gh', ذ: 'dh', و: 'ou' };
 const texte = () => ({ fontFamily: P.normal, fontSize: 15, lineHeight: 22, color: C.texte }) as const;
-const petit = () => ({ fontFamily: P.normal, fontSize: 13, lineHeight: 19, color: C.doux }) as const;
+const petit = () => ({ fontFamily: P.normal, fontSize: 14, lineHeight: 19, color: C.doux }) as const;
 
 /** des numéros de versets à toucher */
 function Numeros({ v, ouvrir }: { v: number[]; ouvrir: (v: number) => void }) {
@@ -29,12 +30,12 @@ function Numeros({ v, ouvrir }: { v: number[]; ouvrir: (v: number) => void }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {l.map((x) => (
         <Pressable key={x} onPress={() => ouvrir(x)} accessibilityRole="button" accessibilityLabel={`Ouvrir le verset ${x}`} hitSlop={4}
-          style={({ pressed }) => ({ minWidth: 34, height: 30, paddingHorizontal: 7, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.cobaltClair : C.fondDoux })}>
+          style={({ pressed }) => ({ minWidth: 40, height: 36, paddingHorizontal: 9, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.cobaltClair : C.fondDoux })}>
           <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.cobalt }}>{x}</Text>
         </Pressable>
       ))}
       {l.length < v.length && (
-        <Pressable onPress={() => setTout(true)} accessibilityRole="button" hitSlop={4} style={{ height: 30, justifyContent: 'center', paddingHorizontal: 6 }}>
+        <Pressable onPress={() => setTout(true)} accessibilityRole="button" hitSlop={4} style={{ height: 36, justifyContent: 'center', paddingHorizontal: 6 }}>
           <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.cobalt }}>+ {v.length - l.length}</Text>
         </Pressable>
       )}
@@ -90,6 +91,7 @@ export function MemoSourate({ coran, plan, riwaya, ouvrir, essayer }: { coran: C
   return (
     <View>
       <Partie titre="Pour cette sourate" />
+      <Panneau filets>
       {pour.map((k) => (
         <Bloc key={k}>
           <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>{CONSEILS[k].titre}</Text>
@@ -101,10 +103,12 @@ export function MemoSourate({ coran, plan, riwaya, ouvrir, essayer }: { coran: C
           )}
         </Bloc>
       ))}
+      </Panneau>
 
       {scenes.length > 1 && (
         <>
           <Partie titre="Les scènes, dans l’ordre" />
+          <Panneau filets>
           <Suite liste={scenes} n={8} faire={({ r, v, a }) => {
             const x = warsh ? passageWarsh(s, v, a) : { de: v, a };
             return (
@@ -115,12 +119,14 @@ export function MemoSourate({ coran, plan, riwaya, ouvrir, essayer }: { coran: C
               </Pressable>
             );
           }} />
+          </Panneau>
         </>
       )}
 
       {reperes.length > 0 && (
         <>
           <Partie titre="À retenir" />
+          <Panneau filets>
           {reperes.map((a, i) => {
             const v = a.v?.map(num), t = v && coran.verset(s, v[0]).t, ou = t && a.cle ? trouver(t, a.cle) : null;
             return (
@@ -131,34 +137,42 @@ export function MemoSourate({ coran, plan, riwaya, ouvrir, essayer }: { coran: C
               </Bloc>
             );
           })}
+          </Panneau>
         </>
       )}
 
       {plan.refrains.length > 0 && (
         <>
           <Partie titre={plan.refrains[0].versets.length > 2 ? 'Le refrain' : 'Versets répétés'} />
-          <Text style={petit()}>Le même verset, plusieurs fois. Retiens surtout ce qui vient après chacun.</Text>
+          <Panneau filets>
+          <Text style={{ ...petit(), paddingTop: 14 }}>Le même verset, plusieurs fois. Retiens surtout ce qui vient après chacun.</Text>
           <Suite liste={plan.refrains} n={6} faire={(g) => mots(g, false)} />
+          </Panneau>
         </>
       )}
 
       {plan.debuts.length > 0 && (
         <>
           <Partie titre="Ils commencent pareil" />
+          <Panneau filets>
           <Suite liste={plan.debuts} n={5} faire={(g) => mots(g, false)} />
+          </Panneau>
         </>
       )}
 
       {plan.fins.length > 0 && (
         <>
           <Partie titre="Ils finissent pareil" />
+          <Panneau filets>
           <Suite liste={plan.fins} n={5} faire={(g) => mots(g, true)} />
+          </Panneau>
         </>
       )}
 
       {plan.n > 3 && (
         <>
           <Partie titre="La rime" />
+          <Panneau filets>
           <Bloc>
             {nbHors === 0 ? <Text style={texte()}>Tous les versets finissent par le son « {SON[rime.lettre] ?? rime.lettre} ».</Text>
               : rime.part >= 0.75 ? (
@@ -181,19 +195,20 @@ export function MemoSourate({ coran, plan, riwaya, ouvrir, essayer }: { coran: C
                 </>
               ) : <Text style={texte()}>La rime change souvent. La plus fréquente est « {SON[rime.lettre] ?? rime.lettre} » ({Math.round(rime.part * 100)} % des versets).</Text>}
           </Bloc>
+          </Panneau>
         </>
       )}
 
       <Partie titre="À ne pas confondre" />
-      {paires.length === 0 ? <Text style={petit()}>Aucun verset de cette sourate ne ressemble assez à un autre pour qu’on les mélange.</Text> : (
-        <>
-          <Text style={petit()}>Des versets qui se ressemblent. En couleur, les mots qui changent. Les plus proches d’abord.</Text>
+      {paires.length === 0 ? <Panneau style={{ paddingVertical: 14 }}><Text style={petit()}>Aucun verset de cette sourate ne ressemble assez à un autre pour qu’on les mélange.</Text></Panneau> : (
+        <Panneau filets>
+          <Text style={{ ...petit(), paddingTop: 14 }}>Des versets qui se ressemblent. En couleur, les mots qui changent. Les plus proches d’abord.</Text>
           <Suite key={s} liste={paires} n={6} faire={([x, y]) => {
             const a = coran.verset(x.s, x.v).t, b = coran.verset(y.s, y.v).t, d = differences(a, b), e = extraits(a, b), meme = !d.a.size && !d.b.size;
             const apres = (z: { s: number; v: number }) => (z.v < coran.nbVersets(z.s) ? coran.verset(z.s, z.v + 1).t.slice(0, 4) : null);
             const un = (z: { s: number; v: number }, t: string[], marques: Set<number>, [de, fin]: [number, number], couleur: string) => (
               <Pressable onPress={() => ouvrir(z.s, z.v)} accessibilityRole="button" accessibilityLabel={`Ouvrir ${SOURATES[z.s - 1].nom} ${z.v}`} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-                <Text style={{ fontFamily: P.demi, fontSize: 13, color: couleur }}>{SOURATES[z.s - 1].nom} {z.v}</Text>
+                <Text style={{ fontFamily: P.demi, fontSize: 14, color: couleur }}>{SOURATES[z.s - 1].nom} {z.v}</Text>
                 <TexteVerset mots={t} riwaya={riwaya} taille={22} marques={marques} couleur={couleur} de={de} a={fin} />
               </Pressable>
             );
@@ -206,7 +221,7 @@ export function MemoSourate({ coran, plan, riwaya, ouvrir, essayer }: { coran: C
                     <Text style={petit()}>Exactement les mêmes mots dans {SOURATES[y.s - 1].nom} {y.v}. C’est la suite qui les distingue :</Text>
                     {([[x, pa, C.cobalt], [y, pb, C.conseilTexte]] as const).map(([z, m, c]) => (
                       <Pressable key={`${z.s}:${z.v}`} onPress={() => ouvrir(z.s, z.v)} accessibilityRole="button" accessibilityLabel={`Ouvrir ${SOURATES[z.s - 1].nom} ${z.v}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                        <Text style={{ fontFamily: P.demi, fontSize: 13, color: c, width: 104 }}>{SOURATES[z.s - 1].nom} {z.v}</Text>
+                        <Text style={{ fontFamily: P.demi, fontSize: 14, color: c, width: 104 }}>{SOURATES[z.s - 1].nom} {z.v}</Text>
                         {m ? <TexteVerset mots={[...m, '']} a={m.length} riwaya={riwaya} taille={20} style={{ flex: 1, color: c }} /> : <Text style={{ ...petit(), flex: 1, textAlign: 'right' }}>fin de la sourate</Text>}
                       </Pressable>
                     ))}
@@ -215,7 +230,7 @@ export function MemoSourate({ coran, plan, riwaya, ouvrir, essayer }: { coran: C
               </Bloc>
             );
           }} />
-        </>
+        </Panneau>
       )}
     </View>
   );

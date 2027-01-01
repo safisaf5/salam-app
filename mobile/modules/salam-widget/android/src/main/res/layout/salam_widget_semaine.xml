@@ -1,0 +1,43 @@
+<!-- les textes écrits ici sont ceux de l’aperçu, dans le choix des widgets ; Vues.kt les remplace tous -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" style="@style/SalamWidgetCarte"
+  android:layout_width="match_parent" android:layout_height="match_parent">
+  <include layout="@layout/salam_widget_bande" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical"
+    android:paddingStart="@dimen/salam_widget_marge" android:paddingEnd="@dimen/salam_widget_marge"
+    android:paddingTop="@dimen/salam_widget_marge_haut" android:paddingBottom="@dimen/salam_widget_marge_bas">
+    <LinearLayout android:id="@+id/salam_widget_haut" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+      <TextView android:id="@+id/salam_widget_etiquette" style="@style/SalamWidgetEtiquette" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="2dp" android:text="@string/salam_widget_semaine" />
+      <TextView android:id="@+id/salam_widget_titre" style="@style/SalamWidgetTitre" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="22sp" android:text="4 jours de récitation" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+      <LinearLayout style="@style/SalamWidgetJour">
+        <ImageView android:id="@+id/salam_widget_j1" style="@style/SalamWidgetLosange" android:src="@drawable/salam_widget_losange_plein" />
+        <TextView android:id="@+id/salam_widget_l1" style="@style/SalamWidgetLettre" android:text="L" />
+      </LinearLayout>
+      <LinearLayout style="@style/SalamWidgetJour">
+        <ImageView android:id="@+id/salam_widget_j2" style="@style/SalamWidgetLosange" android:src="@drawable/salam_widget_losange_plein" />
+        <TextView android:id="@+id/salam_widget_l2" style="@style/SalamWidgetLettre" android:text="M" />
+      </LinearLayout>
+      <LinearLayout style="@style/SalamWidgetJour">
+        <ImageView android:id="@+id/salam_widget_j3" style="@style/SalamWidgetLosange" android:src="@drawable/salam_widget_losange_vide" />
+        <TextView android:id="@+id/salam_widget_l3" style="@style/SalamWidgetLettre" android:text="M" />
+      </LinearLayout>
+      <LinearLayout style="@style/SalamWidgetJour">
+        <ImageView android:id="@+id/salam_widget_j4" style="@style/SalamWidgetLosange" android:src="@drawable/salam_widget_losange_plein" />
+        <TextView android:id="@+id/salam_widget_l4" style="@style/SalamWidgetLettre" android:text="J" />
+      </LinearLayout>
+      <LinearLayout style="@style/SalamWidgetJour">
+        <ImageView android:id="@+id/salam_widget_j5" style="@style/SalamWidgetLosange" android:src="@drawable/salam_widget_losange_plein" />
+        <TextView android:id="@+id/salam_widget_l5" style="@style/SalamWidgetLettre" android:text="V" />
+      </LinearLayout>
+      <LinearLayout style="@style/SalamWidgetJour">
+        <ImageView android:id="@+id/salam_widget_j6" style="@style/SalamWidgetLosange" android:src="@drawable/salam_widget_losange_vide" />
+        <TextView android:id="@+id/salam_widget_l6" style="@style/SalamWidgetLettre" android:text="S" />
+      </LinearLayout>
+      <LinearLayout style="@style/SalamWidgetJour">
+        <ImageView android:id="@+id/salam_widget_j7" style="@style/SalamWidgetLosange" android:src="@drawable/salam_widget_losange_vide" />
+        <TextView android:id="@+id/salam_widget_l7" style="@style/SalamWidgetLettre" android:text="D" />
+      </LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

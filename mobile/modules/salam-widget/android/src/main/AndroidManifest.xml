@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver android:name=".WidgetRevision" android:exported="false" android:label="@string/salam_widget_revision">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/salam_widget_revision" />
+    </receiver>
+    <receiver android:name=".WidgetVerset" android:exported="false" android:label="@string/salam_widget_verset">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/salam_widget_verset" />
+    </receiver>
+    <receiver android:name=".WidgetSemaine" android:exported="false" android:label="@string/salam_widget_semaine">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/salam_widget_semaine" />
+    </receiver>
+    <receiver android:name=".Reveil" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

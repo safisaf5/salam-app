@@ -4,7 +4,10 @@ import assert from 'node:assert';
 import { readdirSync, readFileSync } from 'node:fs';
 const dossier = new URL('../src/app/', import.meta.url);
 let n = 0;
-for (const f of readdirSync(dossier).filter((x) => x.endsWith('.tsx') && !/^[_+]/.test(x))) {
+// les onglets sont dans un sous-dossier : « (onglets)/sourates.tsx »
+const fichiers = (readdirSync(dossier, { recursive: true }) as string[]).filter((x) => x.endsWith('.tsx'));
+assert.ok(fichiers.filter((f) => f.startsWith('(onglets)')).length >= 4);
+for (const f of fichiers.filter((x) => !/(^|\/)[_+][^/]*$/.test(x))) {
   const t = readFileSync(new URL(f, dossier), 'utf8');
   const zones = [...t.matchAll(/<SafeAreaView[^>]*>/g)].map((m) => m[0]);
   assert.ok(zones.length || /<Bande\b/.test(t), `${f} : ni SafeAreaView ni Bande`);
@@ -12,13 +15,15 @@ for (const f of readdirSync(dossier).filter((x) => x.endsWith('.tsx') && !/^[_+]
   for (const z of zones) assert.ok(!/edges=/.test(z) || ['top', 'left', 'right'].every((c) => z.includes(`'${c}'`)), `${f} : ${z}`);
   n++;
 }
+// « Bande » remplace SafeAreaView sur six écrans : elle doit laisser elle-même la place de l'heure (perdue un moment dans la 1.3)
+assert.match(readFileSync(new URL('../src/composants/Carreaux.tsx', import.meta.url), 'utf8'), /paddingTop: haut \|\| Platform\.OS === 'android' \? insets\.top : 0/);
 // en paysage, la barre du haut flotte : posée à 0, elle passait sous l'heure (Android) et sous l'encoche (iPhone)
 assert.match(readFileSync(new URL('index.tsx', dossier), 'utf8'), /flottante, top: insets\.top, left: insets\.left, right: insets\.right/);
 // une zone qui défile ne doit pas être dans un bouton : le bouton garde le geste du doigt et le texte ne bouge plus (la fin des
 // histoires était illisible jusqu'à la 1.2.6). Seule exception, l'écran principal, dont le bouton ne sert qu'en paysage
 import ts from 'typescript';
 let zones = 0, boutons = 0;
-for (const d of ['../src/app/', '../src/composants/']) for (const f of readdirSync(new URL(d, import.meta.url)).filter((x) => x.endsWith('.tsx'))) {
+for (const d of ['../src/app/', '../src/composants/']) for (const f of (readdirSync(new URL(d, import.meta.url), { recursive: true }) as string[]).filter((x) => x.endsWith('.tsx'))) {
   const src = ts.createSourceFile(f, readFileSync(new URL(d + f, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const voir = (x: ts.Node, bouton: boolean) => {
     const balise = ts.isJsxElement(x) ? x.openingElement : ts.isJsxSelfClosingElement(x) ? x : null, nom = balise?.tagName.getText(src);
@@ -33,3 +38,9 @@ for (const d of ['../src/app/', '../src/composants/']) for (const f of readdirSy
 }
 assert.ok(zones > 10 && boutons > 50);
 console.log(`écrans ok (${n}), ${zones} zones qui défilent, ${boutons} boutons`);
+
+// un lien vers un écran est suivi : la liste de +native-intent connaît tous les écrans
+const liens = readFileSync(new URL('+native-intent.tsx', dossier), 'utf8');
+for (const f of fichiers.filter((x) => !/(^|\/)[_+][^/]*$/.test(x))) { const nom = f.replace(/^.*\//, '').replace('.tsx', ''); assert.ok(nom === 'index' || liens.includes(`'${nom}'`), `${nom} manque dans ECRANS (+native-intent)`); }
+// Android : une couleur de texte « transparent » vaut 0, que React Native prend pour « pas de couleur » ; le mot caché revenait en noir
+assert.match(readFileSync(new URL('../src/composants/Livre.tsx', import.meta.url), 'utf8'), /export const CACHE = ANDROID \? '#[0-9a-f]{6}01' : 'transparent'/);

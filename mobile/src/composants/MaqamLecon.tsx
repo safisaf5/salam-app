@@ -29,7 +29,7 @@ export function MaqamLecon({ m }: { m: FicheMaqam }) {
         <Text style={{ flex: 1, fontFamily: P.demi, fontSize: 16, color: C.encre }}>Écouter la gamme</Text>
       </Pressable>
       <Text style={texte}>{m.oreille}</Text>
-      <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>En bas, les demi-tons d’un piano. Une note qui tombe entre deux traits est un quart de ton.</Text>
+      <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>En bas, les demi-tons d’un piano. Une note qui tombe entre deux traits est un quart de ton.</Text>
 
       <Intitule>Répète après moi</Intitule>
       <MaqamChanter m={m} />
@@ -43,13 +43,13 @@ export function MaqamLecon({ m }: { m: FicheMaqam }) {
             <Rond />
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>{sourate}, versets {e.v1} à {e.v2}</Text>
-              <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux }}>{nom} (Hafs)</Text>
+              <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>{nom} (Hafs)</Text>
             </View>
           </Pressable>
         );
       })}
       {erreur && <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.conseilTexte }}>Le son n’a pas pu être chargé. Il faut internet pour écouter les imams.</Text>}
-      <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>Passages repérés par l’app.</Text>
+      <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>Passages repérés par l’app.</Text>
     </View>
   );
 }

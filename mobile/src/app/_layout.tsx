@@ -11,6 +11,9 @@ import { C, P } from '../theme';
 import { useTheme } from '../lib/preferences';
 import { useGele } from '../lib/stockage';
 import { entretenirHistorique } from '../lib/historique';
+import { jourActif, useAssiduite } from '../lib/assiduite';
+import { publierSemaine } from '../lib/widget';
+import { reprendreTelechargements } from '../lib/horsligne';
 import { oublierPartages } from '../lib/sauvegarde';
 import { oublierVieux } from '../lib/aTrier';
 
@@ -20,8 +23,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <View style={{ flex: 1, backgroundColor: C.fond, justifyContent: 'center', alignItems: 'center', padding: 28, gap: 14 }}>
       <Text style={{ fontSize: 20, fontWeight: '600', color: C.encre, textAlign: 'center' }}>Cet écran a rencontré un problème</Text>
       <Text style={{ fontSize: 15, lineHeight: 22, color: C.texte, textAlign: 'center' }}>Tes récitations et ta mémorisation sont gardées sur le téléphone.</Text>
-      <Text selectable style={{ fontSize: 12, color: C.doux, textAlign: 'center' }}>{error.message}</Text>
-      <Pressable onPress={retry} accessibilityRole="button" style={{ backgroundColor: C.cobalt, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 12 }}>
+      <Text selectable style={{ fontSize: 13.5, color: C.doux, textAlign: 'center' }}>{error.message}</Text>
+      <Pressable onPress={retry} accessibilityRole="button" style={{ backgroundColor: C.cobalt, borderRadius: 24, paddingHorizontal: 26, minHeight: 48, justifyContent: 'center' }}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.sombre ? C.fond : '#fff' }}>Rouvrir</Text>
       </Pressable>
     </View>
@@ -37,6 +40,9 @@ export default function Racine() {
     'Hanken-SemiBold': require('../../assets/fonts/HankenGrotesk-SemiBold.ttf'),
     'Hanken-Bold': require('../../assets/fonts/HankenGrotesk-Bold.ttf'),
   });
+  // le widget « Ma semaine »
+  const jours = useAssiduite();
+  useEffect(() => { publierSemaine(Object.keys(jours).filter((k) => jourActif(jours[k]))); }, [jours]);
   const gele = useGele();   // sauvegarde reprise : l'app doit être fermée puis rouverte
   // premier lancement : au bout d'une seconde et demie, on dit ce qui se passe
   const [long, setLong] = useState(false);
@@ -44,17 +50,21 @@ export default function Racine() {
   // polices du Coran : téléchargées une fois depuis le Complexe du roi Fahd et Google Fonts, puis gardées
   const [texte, setTexte] = useState(false);
   useEffect(() => { chargerPolicesTexte().then(() => setTexte(true)); }, []);
-  // après le démarrage : séances interrompues rattrapées dans l'assiduité, vieilles séances et sons inutiles effacés
-  useEffect(() => { const t = setTimeout(() => { entretenirHistorique(); oublierPartages(); oublierVieux(); }, 4000); return () => clearTimeout(t); }, []);
+  // après le démarrage : séances interrompues rattrapées dans l'assiduité, vieilles séances et sons inutiles effacés,
+  // téléchargements de la dernière fois repris
+  useEffect(() => { const t = setTimeout(() => { entretenirHistorique(); oublierPartages(); oublierVieux(); reprendreTelechargements(); }, 4000); return () => clearTimeout(t); }, []);
   if (!ok || !texte) return <View style={{ flex: 1, backgroundColor: C.fond, justifyContent: 'center' }}><ActivityIndicator color={C.cobalt} />{long && <Text style={{ marginTop: 14, fontSize: 14, color: C.doux, textAlign: 'center' }}>Téléchargement des polices du Coran…</Text>}</View>;
   return (
     <>
       <StatusBar style={C.sombre ? 'light' : 'dark'} />
       {/* sur iPhone, c'est chaque écran qui choisit la couleur de l'heure et de la batterie, StatusBar n'y fait rien ; sur Android, StatusBar suffit */}
-      <Stack screenOptions={{ headerShown: false, ...(Platform.OS === 'ios' ? { statusBarStyle: C.sombre ? 'light' as const : 'dark' as const } : {}), contentStyle: { backgroundColor: C.fond } }}>
+      <Stack screenOptions={{ headerShown: false, ...(Platform.OS === 'ios' ? { statusBarStyle: C.sombre ? 'light' as const : 'dark' as const } : {}), contentStyle: { backgroundColor: C.fondMenu } }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="sourates" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="reglages" options={{ presentation: 'modal' }} />
+        {/* le menu : trois onglets (Coran, Parcours, Réglages) */}
+        <Stack.Screen name="(onglets)" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="recitants" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="ecritures" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="savoir" options={{ presentation: 'modal' }} />
         <Stack.Screen name="lecons" options={{ presentation: 'modal' }} />
         <Stack.Screen name="histoires" options={{ presentation: 'modal' }} />
         <Stack.Screen name="memoriser" options={{ presentation: 'modal' }} />
@@ -63,6 +73,7 @@ export default function Racine() {
         <Stack.Screen name="carte" options={{ presentation: 'modal' }} />
         <Stack.Screen name="credits" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personnalisation" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="telechargements" options={{ presentation: 'modal' }} />
         <Stack.Screen name="enregistre" options={{ presentation: 'modal' }} />
         {/* sans fermeture en glissant : on défile dans le texte pendant qu'on enregistre */}
         <Stack.Screen name="aider" options={{ presentation: 'modal', gestureEnabled: false }} />

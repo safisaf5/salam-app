@@ -1,0 +1,4 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+  <FrameLayout android:layout_width="match_parent" android:layout_height="@dimen/salam_widget_bande" android:background="@drawable/salam_widget_bande" />
+  <FrameLayout android:layout_width="match_parent" android:layout_height="@dimen/salam_widget_filet" android:background="@color/salam_widget_filet" />
+</merge>

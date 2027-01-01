@@ -1,0 +1,9 @@
+<resources>
+  <color name="salam_widget_page">#1c304d</color>
+  <color name="salam_widget_encre">#f3ead2</color>
+  <color name="salam_widget_doux">#c3cbdb</color>
+  <color name="salam_widget_etiquette">#d9b866</color>
+  <color name="salam_widget_accent">#e0bd6a</color>
+  <color name="salam_widget_vide">#93a0ba</color>
+  <color name="salam_widget_filet">#c9a24a</color>
+</resources>

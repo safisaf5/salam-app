@@ -22,6 +22,13 @@ public final class SalamStudioModule: Module {
       return ["duree": b.duree, "lufs": b.lufs, "crete": b.crete, "lufsAvant": b.lufsAvant, "neuronal": b.neuronal, "uri": chemin(sortie).absoluteString]
     }
 
+    // un dossier téléchargeable à nouveau (voix des récitateurs) ne part pas dans la sauvegarde iCloud
+    Function("horsSauvegarde") { (adresse: String) in
+      var u = chemin(adresse), v = URLResourceValues()
+      v.isExcludedFromBackup = true
+      try u.setResourceValues(v)
+    }
+
     AsyncFunction("video") { (audio: String, sortie: String, o: OptionsVideoJS) async throws -> String in
       let opts = OptionsVideo(texte: o.texte, titre: o.titre, sousTitre: o.sousTitre,
                               police: o.police.map { chemin($0).path },

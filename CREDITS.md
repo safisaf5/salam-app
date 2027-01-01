@@ -11,7 +11,7 @@ Salam is free, with no ads and no purchases. Several sources allow non-commercia
 | Source | What the app uses | Licence |
 |---|---|---|
 | [Tanzil Project](https://tanzil.net) | Uthmani text of Hafs, pause signs, division into juz and hizb. Verified text, used without change. Copyright © Tanzil Project. | Creative Commons BY 3.0, text may not be modified |
-| [Quran.ws](https://github.com/quran-ws/quran-text) | Warsh text, based on the mushaf of the King Fahd Complex. The pause signs shown are those of Hafs, carried over word by word. | Creative Commons BY 4.0 |
+| [Quran.ws](https://github.com/quran-ws/quran-text) | Warsh text, based on the mushaf of the King Fahd Complex. The pause signs are those of the Complex’s Warsh mushaf, following al-Habti’s stops. | Creative Commons BY 4.0 |
 | [King Fahd Complex for the Printing of the Quran](https://qurancomplex.gov.sa) | Pages of the Hafs and Warsh mushafs: which word is on which page and on which line. | Free use allowed in software |
 | [Muhammad Hamidullah](https://tanzil.net/trans/) | French translation of the meaning of the verses, copy from Tanzil. In Warsh, the same sentences are arranged by the verse numbering of that reading. | Non-commercial use |
 
@@ -19,20 +19,21 @@ Salam is free, with no ads and no purchases. Several sources allow non-commercia
 
 | Source | What the app uses | Licence |
 |---|---|---|
-| [KFGQPC Hafs and Warsh](https://fonts.qurancomplex.gov.sa) | King Fahd Complex. Downloaded at first launch, without modification. | Free use, copying and distribution; sale and modification forbidden |
-| [QCF V2 and V4](https://quran.foundation) | One font per page of the mushaf, designed by the King Fahd Complex and served by Quran Foundation. Downloaded when a page is opened. If the Complex’s site does not respond, the Warsh font comes from a copy by Nuqayah on GitHub. | Quran Foundation terms |
+| [KFGQPC Hafs and Warsh](https://qurancomplex.gov.sa) | King Fahd Complex. Downloaded at first launch, without modification. | Free use, copying and distribution; sale and modification forbidden |
+| [QCF V2 and V4](https://quran.foundation) | One font per page of the mushaf, drawn by the King Fahd Complex and served by Quran Foundation. Downloaded when a page is opened. If the Complex's site does not answer, the Hafs and Warsh fonts come from Nuqayah's copy on GitHub. For coloured pages, the app changes the colours on the phone (light text at night); the drawing of the letters does not change. | Quran Foundation terms |
 | [Amiri Quran](https://github.com/aliftype/amiri) | Khaled Hosny and the authors of the Amiri project. Downloaded from Google Fonts. | SIL Open Font License 1.1 |
 | [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) | Alfredo Marco Pradil and the authors of the Hanken Grotesk project. Menu font, shipped with the app. | SIL Open Font License 1.1 |
 
 ## Recitations to listen to
 
-They are not in the app: they are played from these sites when you tap « Écouter » (listen).
+They are not in the app: they are played from these sites when you tap « Écouter » (listen), or kept on the phone if you download them in Réglages › Hors ligne (settings, offline).
 
 | Source | What the app uses | Licence |
 |---|---|---|
-| [Quran Foundation](https://quran.foundation) | Hafs voices and word timing: Al-Husary, As-Sudais, Ash-Shuraym, Al-Afasy, Al-Minshawy, Abdul-Basit, Ash-Shatri. Data provided by Quran Foundation (quran.com). | Quran Foundation terms |
+| [Quran Foundation](https://quran.foundation) | Hafs voices and word timing: Al-Husary, Yasser Ad-Dosari, As-Sudais, Ash-Shuraym, Al-Afasy, Al-Minshawy, Abdul-Basit Abdus-Samad, Ash-Shatri, Hani Ar-Rifai. Data provided by Quran Foundation (quran.com); the audio of Ad-Dosari and Al-Husary comes from QuranicAudio. | Quran Foundation terms |
 | [quran-align](https://github.com/cpfair/quran-align) | Collin Fair, © 2016. Word timing of the Hafs voices, with corrections from Quran Foundation. | Creative Commons BY 4.0 |
-| [EveryAyah](https://everyayah.com) | Warsh voices: Abdul-Basit, Ad-Dosary, Al-Jazaery. | The site publishes no terms |
+| [EveryAyah](https://everyayah.com) | Hafs voices: Al-Juhany, Al-Muaiqly, Al-Ghamdi, Al-Ajmy, Al-Hudhaify, Muhammad Ayyub, Al-Qatami, Al-Budair, Al-Qasim, Ali Jaber, Fares Abbad, At-Tablawi. Warsh voices: Abdul-Basit, Ibrahim Ad-Dosary, Yassin Al-Jazaery. | The site publishes no terms |
+| [mp3quran.net](https://www.mp3quran.net) | More than 180 voices with verse timing. Hafs: Al-Luhaidan, Bandar Baleela, Badr At-Turki, Khalid Al-Jalil, Idris Abkar, Ath-Thubaity. Warsh: Al-Husary, Omar Al-Kazabri, Laayoun El Kouchi, Rachid Belalia, Ahmad Deban. And everyone in the “Autres récitateurs” list. | Any use allowed by the site |
 
 ## Recitation recognition
 
@@ -55,7 +56,8 @@ They are not in the app: they are played from these sites when you tap « Écout
 |---|---|---|
 | [Tafsir Ibn Kathir](https://quran.com/fr/1:1/tafsirs/ar-tafsir-ibn-kathir) | Tafsir al-Qur’an al-ʿAzim, by Ismaʿil ibn Kathir (died 1373), in the public domain. A new French translation, made from the Arabic and abridged, verses included. | Free to use, resale not allowed |
 | [Stories and lessons](https://arabic101.org) | Written for Salam. The stories follow the Quran and the commentary of Ibn Kathir; a note marks what comes from reported opinions or accounts. The lesson topics are those of the Arabic101 posters, with other texts. | Free to use, resale not allowed |
-| « À savoir » notes | 404 short notes written for Salam from ten research books: context, places, words, rules, verses that answer each other. Each one gives its source. | Free to use, resale not allowed |
+| « À savoir » notes | 543 short notes written for Salam from ten research books and Ibn Kathir’s tafsir: context, places, words, rules, analyses, signs, related Bible passages. Each one gives its source. | Free to use, resale not allowed |
+| Louis Segond Bible, 1910 | Translation of the passages quoted in the notes and in “Les Écritures”. | Public domain |
 | Story drawings | Computer-generated images made for Salam: animals, objects and places, never a character. | Free to use, resale not allowed |
 
 ## Open source software
@@ -85,6 +87,7 @@ The full text of each licence can be read in the app: Réglages, À propos, Cré
 | expo-application | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-asset | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-audio | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
+| expo-blur | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-constants | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-file-system | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-font | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
@@ -124,9 +127,11 @@ The full text of each licence can be read in the app: Réglages, À propos, Cré
 | react-fast-compare | MIT | Copyright (c) 2018 Formidable Labs ; Copyright (c) 2017 Evgeny Poberezkin |
 | react-freeze | MIT | Copyright (c) 2021 Software Mansion |
 | react-native | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
+| react-native-pager-view | MIT | Copyright (c) 2021 Callstack |
 | react-native-safe-area-context | MIT | Copyright (c) 2019 Th3rd Wave |
 | react-native-screens | MIT | Copyright (c) 2018 Software Mansion <swmansion.com> |
 | react-native-svg | MIT | Copyright (c) [2015-2016] [Horcrux] |
+| react-native-tab-view | MIT | Copyright (c) 2017 React Native Community |
 | regenerator-runtime | MIT | Copyright (c) 2014-present, Facebook, Inc. |
 | scheduler | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | ShortcutBadger | Apache-2.0 | Copyright Leo Lin |
@@ -135,6 +140,7 @@ The full text of each licence can be read in the app: Réglages, À propos, Cré
 | standard-navigation | MIT |  |
 | Texte du Coran en Warsh, Quran.ws | CC-BY-4.0 | Copyright 2026 Quran.ws |
 | Texte du Coran, Tanzil Project | Conditions de Tanzil | Copyright (C) 2007-2024 Tanzil Project |
+| use-latest-callback | MIT | Copyright (c) 2023 Satyajit Sahoo |
 | warn-once | MIT | Copyright (c) 2022 Satyajit Sahoo |
 | whatwg-fetch | MIT | Copyright (c) 2014-2023 GitHub, Inc. |
 | whatwg-url-minimum | MIT | Copyright (c) Phil Pluckthun, ; Copyright (c) 650 Industries, Inc. (aka Expo), |

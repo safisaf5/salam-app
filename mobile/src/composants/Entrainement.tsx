@@ -6,12 +6,14 @@
 //   bloque le plus), et l'on récite la suite de mémoire ; la correction vient tout de suite, mot à mot.
 // · Premiers mots : le texte est caché sauf le premier mot de chaque verset, puis caché en entier quand c'est su.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Vers } from './icones';
+import { Verre } from './Verre';
 import { router } from 'expo-router';
 import { C, P } from '../theme';
 import { arreterLecture, jouerEnEntier } from '../lib/lecture';
 import { passage } from '../donnees/minutage';
-import { pistesVerset, recitantDe, versetAudio } from '../donnees/recitants';
+import { pistesVerset, recitantDe, versetAudio, type Piste } from '../donnees/recitants';
 import { useRecitant } from '../lib/preferences';
 import type { Exercice } from '../lib/exercices';
 import type { MotSourate } from '../moteur/direct';
@@ -30,8 +32,8 @@ type Phase =
 
 const Bouton = ({ titre, onPress, onLongPress, plein, desactive }: { titre: string; onPress: () => void; onLongPress?: () => void; plein?: boolean; desactive?: boolean }) => (
   <Pressable onPress={onPress} onLongPress={onLongPress} disabled={desactive} accessibilityRole="button"
-    style={{ borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: plein ? C.cobalt : 'transparent', borderWidth: 1.5, borderColor: plein ? C.cobalt : C.trait, opacity: desactive ? 0.4 : 1 }}>
-    <Text style={{ fontFamily: P.demi, fontSize: 14, color: !plein ? C.encre : C.sombre ? C.fond : '#fff' }}>{titre}</Text>
+    style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', borderRadius: 22, paddingHorizontal: 17, backgroundColor: plein ? C.cobalt : C.cobaltClair, opacity: desactive ? 0.4 : pressed ? 0.7 : 1 })}>
+    <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 15, color: !plein ? C.cobalt : C.sombre ? C.fond : '#fff' }}>{titre}</Text>
   </Pressable>
 );
 
@@ -40,6 +42,7 @@ export function Entrainement({ s, numero, riwaya, versetVu, cacher, depart, onFe
   /** null : texte normal ; sinon texte caché sauf ces places */
   cacher: (visibles: Set<number> | null) => void; depart?: Exercice; onFermer: () => void;
 }) {
+  const haut = useWindowDimensions().height;
   const nbVersets = s.mots.length ? s.mots[s.mots.length - 1].v : 1;
   // dix versets à partir de celui qu'on lit ; une sourate un peu plus longue se fait en entier
   const premiers = (): Phase => {
@@ -108,13 +111,13 @@ export function Entrainement({ s, numero, riwaya, versetVu, cacher, depart, onFe
       // les mots s'effacent au fil des écoutes : tout visible d'abord, environ 1 sur n à la dernière
       cacher(new Set(Array.from({ length: b - a }, (_, i) => a + i).filter((pl) => ((pl * 7) % n) >= k)));
       for (let v = v1; v <= v2; v++) {
-        const urls = await pistesVerset(recitant, numero, v).catch(() => [] as string[]);
+        const pistes = await pistesVerset(recitant, numero, v).catch(() => [] as Piste[]);
         // minutage des mots (quran.com, une seule piste) : le texte suit la voix de l'imam
-        const va = urls.length === 1 ? await versetAudio(recitant, numero, v, nbMots(v)).catch(() => null) : null;
+        const va = pistes.length === 1 ? await versetAudio(recitant, numero, v, nbMots(v)).catch(() => null) : null;
         const info = { titre: `Écoute ${k + 1} sur ${n} · verset ${v}`, suivi: va?.mots.length ? { s: numero, v, mots: va.mots } : undefined };
-        for (const url of urls) {
+        for (const p of pistes) {
           if (!encore()) return;
-          if (!(await jouerEnEntier(url, 0, null, 1, info).catch(() => false)) || !encore()) return;   // interrompue (Arrêter, « Réciter maintenant »)
+          if (!(await jouerEnEntier(p.url, p.debut, p.fin, 1, info).catch(() => false)) || !encore()) return;   // interrompue (Arrêter, « Réciter maintenant »)
         }
       }
     }
@@ -146,37 +149,41 @@ export function Entrainement({ s, numero, riwaya, versetVu, cacher, depart, onFe
     const g = gen.current;
     try {
       const w = jointure ? v - 1 : v;
-      const { url, mots: m } = await versetAudio(recitant, numero, w, nbMots(w));
-      if (jointure) await jouerEnEntier(url, passage(m, Math.max(0, m.length - 3), m.length - 1)?.debut ?? 0);
-      else await jouerEnEntier(url, 0, passage(m, 0, 1)?.fin ?? 2.5);
+      const { url, debut, fin, mots: m } = await versetAudio(recitant, numero, w, nbMots(w));
+      if (jointure) await jouerEnEntier(url, passage(m, Math.max(0, m.length - 3), m.length - 1)?.debut ?? debut, fin);
+      else await jouerEnEntier(url, debut, passage(m, 0, 1)?.fin ?? debut + 2.5);
     } catch { /* pas de connexion : l'indice écrit suffit */ }
     if (c && vivant.current && gen.current === g) reciter(c.a, c.b, c.visibles);
   };
 
+  // couché, ou avec un grand texte, la carte dépassait de l'écran : elle défile
   const carte = (contenu: React.ReactNode) => (
-    <View style={{ marginHorizontal: 12, borderRadius: 16, padding: 14, gap: 10, backgroundColor: C.fondDoux, borderWidth: 1.5, borderColor: C.cobalt }}>
-      {contenu}
-    </View>
+    <Verre rayon={30} teinte={C.sombre ? 'rgba(24,43,69,0.84)' : 'rgba(255,255,255,0.8)'} style={{ marginHorizontal: 12, maxHeight: Math.max(180, haut - 290) }}>
+      <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 17, gap: 12 }}>{contenu}</ScrollView>
+    </Verre>
   );
-  const titre = (t: string) => <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.encre }}>{t}</Text>;
-  const texte = (t: string) => <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux }}>{t}</Text>;
+  const titre = (t: string) => <Text accessibilityRole="header" style={{ fontFamily: P.gras, fontSize: 18, lineHeight: 23, color: C.encre }}>{t}</Text>;
+  const texte = (t: string) => <Text style={{ fontFamily: P.normal, fontSize: 15, lineHeight: 21, color: C.doux }}>{t}</Text>;
+  /** un exercice du menu */
+  const choix = (nom: string, aide: string, onPress: () => void, onLongPress?: () => void) => (
+    <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.trait, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: P.demi, fontSize: 16.5, color: C.encre }}>{nom}</Text>
+        <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 19, color: C.doux, marginTop: 1 }}>{aide}</Text>
+      </View>
+      <Vers />
+    </Pressable>
+  );
   const ligne = (...b: React.ReactNode[]) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{b}</View>;
   const fermer = () => { gen.current++; arreterLecture(); if (s.ecoute) { enCours.current = null; s.arreter(); } cacher(null); onFermer(); };
 
   if (ph.m === 'menu') return carte(<>
     {titre('S’entraîner')}
-    <Pressable onPress={() => setPh({ m: 'boucle', v1: Math.min(versetVu, nb), v2: Math.min(versetVu, nb), n: 3, k: 0, etape: 'reglage' })} accessibilityRole="button" style={{ gap: 2 }}>
-      <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Écouter puis réciter</Text>
-      {texte(`L’imam récite le passage 3 fois, le texte s’efface peu à peu, puis c’est à toi, de mémoire.`)}
-    </Pressable>
-    <Pressable onPress={() => question()} onLongPress={enSimulation(() => question())} accessibilityRole="button" style={{ gap: 2 }}>
-      <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Continue le verset</Text>
-      {texte('Un verset au hasard dans la sourate : tu vois son début, ou la fin du verset d’avant, et tu récites la suite.')}
-    </Pressable>
-    <Pressable onPress={() => setPh(premiers())} accessibilityRole="button" style={{ gap: 2 }}>
-      <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Premiers mots</Text>
-      {texte('Le texte est caché, sauf le premier mot de chaque verset. Tu récites le reste.')}
-    </Pressable>
+    <View>
+      {choix('Écouter puis réciter', 'L’imam récite 3 fois, le texte s’efface, puis c’est à toi.', () => setPh({ m: 'boucle', v1: Math.min(versetVu, nb), v2: Math.min(versetVu, nb), n: 3, k: 0, etape: 'reglage' }))}
+      {choix('Continue le verset', 'Un début de verset au hasard : récite la suite.', () => question(), enSimulation(() => question()))}
+      {choix('Premiers mots', 'Seul le premier mot de chaque verset reste visible.', () => setPh(premiers()))}
+    </View>
     {ligne(<Bouton key="a" titre="Astuces pour cette sourate" onPress={() => { fermer(); router.push('/memoriser'); }} />, <Bouton key="f" titre="Fermer" onPress={fermer} />)}
   </>);
 
@@ -265,7 +272,7 @@ export function Entrainement({ s, numero, riwaya, versetVu, cacher, depart, onFe
     {!ph.juste && texte('Le verset est dévoilé : regarde où tu as bloqué, écoute-le une fois, puis passe au suivant.')}
     {ligne(
       <Bouton key="n" plein titre="Suivant" onPress={() => question(serie)} />,
-      !ph.juste ? <Bouton key="e" titre="Écouter le verset" onPress={async () => { for (const u of await pistesVerset(recitant, numero, v).catch(() => [] as string[])) if (!(await jouerEnEntier(u))) break; }} /> : null,
+      !ph.juste ? <Bouton key="e" titre="Écouter le verset" onPress={async () => { for (const p of await pistesVerset(recitant, numero, v).catch(() => [] as Piste[])) if (!(await jouerEnEntier(p.url, p.debut, p.fin))) break; }} /> : null,
       <Bouton key="f" titre="Fermer" onPress={fermer} />,
     )}
   </>);

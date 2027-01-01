@@ -1,13 +1,16 @@
 // Partager un verset gardé : on choisit un son (préréglage), on l'écoute, puis on l'envoie par la feuille de partage
 // d'iOS, en m4a ou en courte vidéo avec le texte du verset. Tout le traitement se fait sur le téléphone ; rien ne
 // sort tant que l'utilisateur n'a pas choisi où l'envoyer.
-import { router, useLocalSearchParams } from 'expo-router';
+import { EnTete, Partie } from '../composants/Marge';
+import { Panneau } from '../composants/Verre';
+import { fermerEcran } from '../lib/navigation';
+import { useLocalSearchParams } from 'expo-router';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { C, P, chiffresArabes, policeDe } from '../theme';
+import { C, P, chiffresArabes } from '../theme';
 import { ecrire, policeTexteLocale } from '../lib/polices';
 import { LecteurFlottant } from '../composants/Lecteur';
 import { Lecture } from '../composants/icones';
@@ -16,6 +19,8 @@ import { arreterLecture, jouer } from '../lib/lecture';
 import { useRiwaya } from '../lib/preferences';
 import { TAILLE_MO, modeleDebruiteur, telechargerDebruiteur, useDebruiteur } from '../lib/debruiteur';
 import { ressources } from '../lib/ressources';
+import { TexteVerset } from '../composants/TexteVerset';
+import { versAmiri, versQPC } from '../moteur/ecriture';
 import { studioDisponible, traiter, video, type Bilan, type Prereglage } from '../../modules/salam-studio';
 
 const SOURATES: { n: number; nom: string; versets: number }[] = require('../donnees/sourates.json');
@@ -82,10 +87,10 @@ export default function Partager() {
       if (avecVideo) {
         const nom = PREREGLAGES.find((x) => x.id === choix)!.nom;
         const sortie = new File(dossier(), `Verset ${s}-${v} ${nom}.mp4`);
-        const police = policeTexteLocale(riwaya);
+        const police = policeTexteLocale(riwaya), hafs = riwaya !== 'warsh';
         const amiri = new File(Paths.document, 'polices', 'AmiriQuran.ttf');
         uri = await video(b.uri, sortie.uri, {
-          texte: `${ecrire(riwaya, texte)} ﴿${chiffresArabes(v)}﴾`,
+          texte: `${!hafs ? ecrire(riwaya, texte) : police.exists ? versQPC(texte) : versAmiri(texte)} ${hafs && !police.exists ? `﴿${chiffresArabes(v)}﴾` : ecrire(riwaya, `\u06DD${chiffresArabes(v)}`)}`,
           titre: `${s}. ${nomSourate}`,
           sousTitre: `Verset ${v} · ${riwaya === 'warsh' ? 'Warsh' : 'Hafs'}`,
           police: police.exists ? police.uri : amiri.exists ? amiri.uri : undefined,
@@ -104,51 +109,48 @@ export default function Partager() {
 
   if (!prise) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.fond, padding: 18 }}>
-        <Text style={{ fontFamily: P.normal, fontSize: 15, color: C.doux }}>Ce verset n’est plus enregistré.</Text>
-        <Pressable onPress={() => router.back()} accessibilityRole="button"><Text style={{ fontFamily: P.demi, fontSize: 16, color: C.cobalt, marginTop: 12 }}>Fermer</Text></Pressable>
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }} edges={['top', 'bottom', 'left', 'right']}>
+        <EnTete titre="Partager" onFermer={() => fermerEcran()} />
+        <Text style={{ fontFamily: P.normal, fontSize: 16, lineHeight: 23, color: C.encre, padding: 20 }}>Ce verset n’est plus enregistré.</Text>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['top', 'bottom', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, fontFamily: P.gras, fontSize: 24, color: C.encre }}>Partager {s}:{v}</Text>
-          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button"><Text style={{ fontFamily: P.demi, fontSize: 16, color: C.cobalt }}>Fermer</Text></Pressable>
-        </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }} edges={['top', 'left', 'right']}>
+      <EnTete titre={`Partager ${s}:${v}`} onFermer={() => fermerEcran()} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 72, gap: 14 }}>
+        <Panneau style={{ paddingVertical: 14, gap: 10 }}>
         {!!texte && (
-          <Text style={{ fontFamily: policeDe(riwaya), fontSize: 26, lineHeight: 50, color: C.encre, textAlign: 'center', writingDirection: 'rtl' }}>
-            {ecrire(riwaya, texte)}
-          </Text>
+          <TexteVerset mots={texte.split(' ')} riwaya={riwaya === 'warsh' ? 'warsh' : 'hafs'} taille={27} centre style={{ color: C.encre }} />
         )}
         <Pressable onPress={() => jouer(uriDe(riwaya, s, v))} accessibilityRole="button"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' }}>
           <Lecture taille={12} couleur={C.cobalt} />
           <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.cobalt }}>Écouter l’original</Text>
         </Pressable>
+        </Panneau>
 
         {!studioDisponible && (
           <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.fauteTexte }}>Cette version de l’app ne contient pas encore le traitement du son.</Text>
         )}
 
-        <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>Son</Text>
+        <Partie titre="Son" style={{ paddingTop: 10, paddingBottom: 0 }} />
         {PREREGLAGES.map((x) => {
           const actif = choix === x.id;
           const b = bilans[x.id];
           return (
             <Pressable key={x.id} onPress={() => setChoix(x.id)} accessibilityRole="radio" accessibilityState={{ checked: actif }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: actif ? 2 : 1,
-                borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.fond }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 24, borderWidth: actif ? 2 : 1,
+                borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.panneau }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>{x.nom}</Text>
-                <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>{x.texte}</Text>
-                {b && <Text style={{ fontFamily: P.normal, fontSize: 12, color: C.pale }}>{b.duree.toFixed(1).replace('.', ',')} s · {b.lufs.toFixed(1).replace('.', ',')} LUFS</Text>}
+                <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>{x.texte}</Text>
+                {b && <Text style={{ fontFamily: P.normal, fontSize: 13.5, color: C.doux }}>{b.duree.toFixed(1).replace('.', ',')} s · {b.lufs.toFixed(1).replace('.', ',')} LUFS</Text>}
               </View>
               <Pressable onPress={() => ecouter(x.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Écouter le son ${x.nom}`}
                 disabled={!studioDisponible || !!occupe}
-                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center', opacity: studioDisponible ? 1 : 0.4 }}>
+                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center', opacity: studioDisponible ? 1 : 0.4 }}>
                 {occupe === x.id ? <ActivityIndicator color={C.sombre ? C.fond : '#fff'} size="small" /> : <Lecture taille={14} />}
               </Pressable>
             </Pressable>
@@ -156,23 +158,23 @@ export default function Partager() {
         })}
 
         {studioDisponible && Platform.OS === 'ios' && debruiteur !== 'pret' && (
-          <View style={{ backgroundColor: C.fondDoux, borderRadius: 14, padding: 14, gap: 8 }}>
+          <View style={{ backgroundColor: C.panneau, borderRadius: 24, padding: 18, gap: 8 }}>
             <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.encre }}>Débruitage avancé</Text>
-            <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>
+            <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>
               Un réseau de neurones (DeepFilterNet) enlève mieux le bruit de fond. {TAILLE_MO} Mo à télécharger une fois ; ensuite tout reste sur le téléphone.
             </Text>
             {debruiteur === 'telechargement' ? <ActivityIndicator color={C.cobalt} style={{ alignSelf: 'flex-start' }} /> : (
-              <Pressable accessibilityRole="button" onPress={() => telechargerDebruiteur().catch((e) => Alert.alert('Téléchargement impossible', String(e?.message ?? e)))}>
+              <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => telechargerDebruiteur().catch((e) => Alert.alert('Téléchargement impossible', String(e?.message ?? e)))}>
                 <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>{debruiteur === 'erreur' ? 'Réessayer le téléchargement' : `Télécharger (${TAILLE_MO} Mo)`}</Text>
               </Pressable>
             )}
           </View>
         )}
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 24, backgroundColor: C.panneau }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>Vidéo avec le texte</Text>
-            <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux }}>Le verset en arabe sur fond uni, format vertical.</Text>
+            <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>Le verset en arabe sur fond uni, format vertical.</Text>
           </View>
           <Switch thumbColor="#ffffff" value={avecVideo} onValueChange={setAvecVideo} trackColor={{ true: C.cobalt }} accessibilityLabel="Vidéo avec le texte" />
         </View>
@@ -183,7 +185,7 @@ export default function Partager() {
           {occupe === 'partage' ? <ActivityIndicator color={C.sombre ? C.fond : '#fff'} />
             : <Text style={{ fontFamily: P.demi, fontSize: 17, color: C.sombre ? C.fond : '#fff' }}>{avecVideo ? 'Partager la vidéo' : 'Partager le son'}</Text>}
         </Pressable>
-        <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>
+        <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>
           Le son est traité sur ton téléphone. Rien n’est envoyé tant que tu ne choisis pas où le partager.
         </Text>
       </ScrollView>

@@ -195,7 +195,8 @@ def analyser(audio: np.ndarray, sourate: int, verset: int, mot_debut: int = 1, m
         from salam.texte_warsh import Adouci, alifs_longs_appris, marquer_badal, mots_phonetiseur
         # warsh.words règle ce qui passe d'un mot à l'autre (tanwin fondu dans le mot suivant…), comme pour les cibles
         # d'entraînement (training/affiner.py) ; sans lui, un tanwin correct était signalé (14.12, 161 alertes /1000)
-        mots = mots_phonetiseur(warsh, texte_warsh, alifs_longs_appris(DOSSIER_MODELE))
+        alifs_longs = alifs_longs_appris(DOSSIER_MODELE)
+        mots = mots_phonetiseur(warsh, texte_warsh, alifs_longs)
         mot_debut = 1
     elif mots_attendus is not None:  # banc d'essai : texte attendu modifié exprès
         mots = list(mots_attendus)
@@ -292,6 +293,10 @@ def analyser(audio: np.ndarray, sourate: int, verset: int, mot_debut: int = 1, m
                 # Warsh, « ٱلسَّمَآءِ يَايَةً » : v14 a appris ces mots sans leur ya et ne l'écrit pas, même quand il est dit
                 if (riwaya == "warsh" and n["rule"] == "dropped" and e in ("ي", "يَ", "و", "وَ") and isinstance(ref.words[k], Adouci)
                         and n.get("pos") == spans[k][0]):
+                    continue
+                # Warsh, « allâtî » (« celles qui ») : v14 l'a appris avec un « a » court. Pour lui, les deux longueurs passent
+                if (riwaya == "warsh" and not alifs_longs and n["rule"] == "NormalMaddRule" and n.get("heard") == 0
+                        and isinstance(p := n.get("pos"), int) and ref.phonemes[p - 3:p + 4] == "للَااتِ"):
                     continue
                 garde.append(n)
             if len(garde) != len(w["notes"]):

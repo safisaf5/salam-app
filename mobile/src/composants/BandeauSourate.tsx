@@ -42,13 +42,13 @@ export function BandeauSourate({ n, nom, versets, hauteur = 58 }: { n: number; n
       )}
       {w > 0 && (
         <>
-          <Text style={{ position: 'absolute', left: 18, width: r * 2, top: cy - r, height: r * 2, lineHeight: r * 2, textAlign: 'center', fontFamily: policePrete(POLICE_LIVRE), fontSize: r * 0.95, color: C.cobalt }}
+          <Text allowFontScaling={false} style={{ position: 'absolute', left: 18, width: r * 2, top: cy - r, height: r * 2, lineHeight: r * 2, textAlign: 'center', fontFamily: policePrete(POLICE_LIVRE), fontSize: r * 0.95, color: C.cobalt }}
             accessibilityLabel={`${versets} versets`}>{chiffresArabes(versets)}</Text>
-          <Text style={{ position: 'absolute', right: 18, width: r * 2, top: cy - r, height: r * 2, lineHeight: r * 2, textAlign: 'center', fontFamily: policePrete(POLICE_LIVRE), fontSize: r * 0.95, color: C.cobalt }}
+          <Text allowFontScaling={false} style={{ position: 'absolute', right: 18, width: r * 2, top: cy - r, height: r * 2, lineHeight: r * 2, textAlign: 'center', fontFamily: policePrete(POLICE_LIVRE), fontSize: r * 0.95, color: C.cobalt }}
             accessibilityLabel={`sourate ${n}`}>{chiffresArabes(n)}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit
             style={{ position: 'absolute', left: x0 + pointe * 0.6, right: w - x1 + pointe * 0.6, top: 0, height: H, lineHeight: H, textAlign: 'center', fontFamily: policePrete(POLICE_LIVRE), fontSize: Math.round(H * 0.36), color: C.cobalt }}>
-            سُورَةُ {nom}
+            سُورَةُ {nom.replace(/\u0622/g, '\u0627\u0653')}
           </Text>
         </>
       )}

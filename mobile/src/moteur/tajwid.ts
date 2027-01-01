@@ -12,12 +12,15 @@ export const TEINTES: Record<Couleur, string> = {
   ghunna: '#1a9e3a',   // ghunna, ikhfa, iqlab, idgham avec ghunna
   muet: '#a3a9b4',     // lettre qui ne se prononce pas
   qalqala: '#1fa0dc',  // qalqala
-  tafkhim: '#1b4a8c',  // lettre emphatique (pleine)
+  tafkhim: '#3f48e6',  // lettre emphatique (pleine) : le bleu du mushaf coloré, plus vif que celui des mots justes
 };
-/** fond sombre : le bleu des lettres emphatiques et le rouge du madd lazim s'éclaircissent pour rester lisibles */
+/** fond sombre : toutes les teintes s'éclaircissent pour rester lisibles */
 export function teintesPour(sombre: boolean) {
-  Object.assign(TEINTES, sombre ? { tafkhim: '#7fa8e8', lazim: '#ff5c7a', muet: '#6b7890' } : { tafkhim: '#1b4a8c', lazim: '#b0103a', muet: '#a3a9b4' });
+  Object.assign(TEINTES, sombre ? NUIT : JOUR); MADD_DEUX.c = sombre ? '#d9c25a' : '#9a7400';
 }
+const JOUR = { ...TEINTES }, NUIT: typeof TEINTES = { lazim: '#ff6f73', wajib: '#ff8ecb', jaiz: '#ff9f45', ghunna: '#55cf7c', muet: '#8794ab', qalqala: '#57c6f7', tafkhim: '#9da8ff' };
+/** le madd ordinaire de 2 temps : seul le mushaf coloré (Livre) le montre */
+export const MADD_DEUX = { c: '#9a7400', nom: 'Madd de 2 temps' };
 
 export const LEGENDE_WARSH: [Couleur, string][] = [
   ['lazim', 'Madd de 6 temps'], ['jaiz', 'Madd badal ou ʿarid : 2, 4 ou 6 temps'],
@@ -64,7 +67,7 @@ export const explicationsDe = (riwaya: string) => (riwaya === 'warsh' ? EXPLICAT
 
 const MARQUE = /[ً-ٰٟۖ-ࣰۭ-ࣲ]/;
 const SUKUN = /[ْۡ]/, SHADDA = 'ّ', MADDA = 'ٓ';
-const TANWIN = /[ً-ࣰٍ-ࣲۭۢ]/;
+const TANWIN = /[\u064B-\u064D\u0656\u0657\u065E\u08F0-\u08F2\u06ED\u06E2]/;
 const HAMZA = /[ءأإؤئٔ]/;
 const QALQALA = 'قطبجد';
 const base = (m: string) => m[0];
@@ -92,11 +95,14 @@ export function colorer(verset: Verset, k: number, texte: string): { t: string; 
   // madd : la lettre qui porte ٓ (آ dans le texte Warsh). En Warsh, muttasil et munfasil font 6 temps comme le lazim.
   morceaux.forEach((m, i) => {
     if (!m.t.includes(MADDA) && !(warsh && base(m.t) === 'آ')) return;
+    // أٓ (ٱلۡأٓخِرَة, لِأٓدَمَ) : ce n'est pas un signe de madd mais l'alif d'un badal. Hafs : 2 temps, sans couleur ; Warsh : 2, 4 ou 6
+    if (base(m.t) === 'أ') { if (warsh) poser(i, 'jaiz'); return; }
     if (warsh) { poser(i, 'lazim'); return; }
-    const suite = morceaux[i + 1];
-    if (!suite) poser(i, 'jaiz');                                         // munfasil : la hamza est au mot suivant
+    let suite = morceaux[i + 1];
+    if (suite && base(suite.t) === 'ا' && /[\u0652\u06DF]/.test(suite.t)) suite = morceaux[i + 2];   // alif muet : قَالُوٓاْ إِنَّا est un munfasil
+    if (!suite) poser(i, !/[\u0670\u06E5\u06E6]/.test(m.t) && 'صقنمسكعل'.includes(base(m.t)) ? 'lazim' : 'jaiz');   // lettre isolée (صٓ، الٓمٓ), sinon munfasil
     else if (suite.t.includes(SHADDA) || SUKUN.test(suite.t)) poser(i, 'lazim');
-    else if (HAMZA.test(suite.t)) poser(i, 'wajib');                      // muttasil
+    else if (HAMZA.test(suite.t)) poser(i, /^[يه]\u064E\u0670\u0653/.test(m.t) && 'أإؤـ'.includes(base(suite.t)) ? 'jaiz' : 'wajib');   // يَٰٓأَيُّهَا، هَٰٓؤُلَآءِ : munfasil écrit en un mot ; sinon muttasil
     else poser(i, 'lazim');                                               // lettres isolées (الٓمٓ)
   });
 
@@ -151,8 +157,8 @@ export function colorer(verset: Verset, k: number, texte: string): { t: string; 
     const b = base(m.t);
     if ('خصضغطقظ'.includes(b)) poser(i, 'tafkhim');
     else if (b === 'ر') {
-      const voy = /[\u064E\u064F\u064B\u064C\u08F0\u08F1]/.test(m.t);
-      const sakin = SUKUN.test(m.t) || !/[\u064B-\u0650\u08F0-\u08F2]/.test(m.t);
+      const voy = /[\u064E\u064F\u064B\u064C\u0657\u065E\u08F0\u08F1]/.test(m.t);
+      const sakin = SUKUN.test(m.t) || !/[\u064B-\u0650\u0656\u0657\u065E\u08F0-\u08F2]/.test(m.t);
       const avant = morceaux[i - 1]?.t ?? '';
       // Warsh (al-Azraq) : ر avec fatha ou damma fin après une kasra, un ي sakin, ou un sakin (non emphatique) précédé
       // d'une kasra, sauf si une lettre emphatique suit dans le mot (صِرَٰطَ reste plein)

@@ -1,0 +1,9 @@
+<resources>
+  <!-- reprises dans Calculs.kt (BANDE, MARGE…), qui calcule la place du texte -->
+  <dimen name="salam_widget_rayon">24dp</dimen>
+  <dimen name="salam_widget_bande">20dp</dimen>
+  <dimen name="salam_widget_filet">1.5dp</dimen>
+  <dimen name="salam_widget_marge">16dp</dimen>
+  <dimen name="salam_widget_marge_haut">6dp</dimen>
+  <dimen name="salam_widget_marge_bas">10dp</dimen>
+</resources>

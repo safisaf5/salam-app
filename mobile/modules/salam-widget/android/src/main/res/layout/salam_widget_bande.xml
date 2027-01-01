@@ -1,0 +1,8 @@
+<!-- avant Android 12 : la bande est une image aux coins arrondis, faite dans Vues.kt -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+  <FrameLayout android:layout_width="match_parent" android:layout_height="@dimen/salam_widget_bande">
+    <ImageView android:id="@+id/salam_widget_bande_jour" style="@style/SalamWidgetBandeJour" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitXY" />
+    <ImageView android:id="@+id/salam_widget_bande_nuit" style="@style/SalamWidgetBandeNuit" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitXY" />
+  </FrameLayout>
+  <FrameLayout android:layout_width="match_parent" android:layout_height="@dimen/salam_widget_filet" android:background="@color/salam_widget_filet" />
+</merge>

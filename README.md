@@ -3,11 +3,11 @@
 Salam listens to you reciting the Quran and shows the words to fix. Hafs and Warsh, on iPhone and Android, free, no ads. The app itself is in French.
 
 <p>
-  <img src="captures/recitation.png" width="180" alt="Al-Fatiha after a recitation: correct words in blue">
-  <img src="captures/faute.png" width="180" alt="An open mistake: what was expected and what was heard">
-  <img src="captures/memoriser.png" width="180" alt="Memorization tips for Al-Kahf">
-  <img src="captures/histoires.png" width="180" alt="The stories space">
-  <img src="captures/livre.png" width="180" alt="A page of the Madinah mushaf">
+  <img src="captures/recitation.png" width="180" alt="Al-Fatiha during a recitation: correct words in blue, the current verse highlighted">
+  <img src="captures/faute.png" width="180" alt="An open mistake: what was heard and what was expected">
+  <img src="captures/livre.png" width="180" alt="A page of the Madinah mushaf at night, with the tajwid colours">
+  <img src="captures/menu.png" width="180" alt="The Coran tab: resume, review, memorize, choose a surah">
+  <img src="captures/parcours.png" width="180" alt="The Parcours tab: the week, sessions, stories">
 </p>
 
 Tap the microphone and recite. Correct words turn blue, mistakes turn red. Tap a red word to hear yourself and read what was expected. Your voice is analysed on the phone and is never sent anywhere.
@@ -16,10 +16,13 @@ Also in the app:
 
 - memorization: hidden text, spaced reviews, exercises, and tips made for each surah;
 - prayer mode, rak'a by rak'a;
-- the Madinah mushaf and the Warsh mushaf, page by page;
+- the Madinah mushaf and the Warsh mushaf, page by page, in five text sizes;
+- 204 reciters to listen to, and voices and pages you can keep on the phone to use offline;
+- widgets for the home screen, and the recitation in progress on the iPhone lock screen;
 - French translation (Muhammad Hamidullah) and Tafsir Ibn Kathir in French (new translation, abridged);
 - 201 stories and parables, with their passages;
-- 404 short notes on verses, each with its source: context, places, words, rules, verses that answer each other;
+- 543 short notes on verses, each with its source: context, places, words, rules, how a passage is built, close passages in the Bible;
+- the passages of the Bible in which Muslim scholars saw the Prophet ﷺ announced, with what Jews and Christians answer;
 - your own recording of the Quran, verse by verse;
 - maqams, as a trial feature that is off by default.
 
@@ -33,9 +36,9 @@ The files are in the [latest release](https://github.com/safisaf5/salam-app/rele
 
 You need Android 7 or later on an arm64 phone (almost all phones since 2017).
 
-1. Download `Salam-1.2.9.apk` on the phone.
+1. Download `Salam-1.3.0.apk` on the phone.
 2. Open the file. Android asks for permission to install apps from your browser: accept.
-3. In Brazil, Indonesia, Singapore and Thailand, Android now refuses apps whose author is not registered with Google. Use a computer instead: `adb install Salam-1.2.9.apk`.
+3. In Brazil, Indonesia, Singapore and Thailand, Android now refuses apps whose author is not registered with Google. Use a computer instead: `adb install Salam-1.3.0.apk`.
 
 If you had a test version (1.1.0 or earlier), make a backup in the app and uninstall it first. Otherwise Android refuses the new one.
 
@@ -43,19 +46,19 @@ If you had a test version (1.1.0 or earlier), make a backup in the app and unins
 
 You need iOS 16.4 or later, and a computer.
 
-**The IPA is not signed.** An iPhone refuses it as it is: sign it with your own Apple ID, for example with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). With a free Apple ID the signature lasts 7 days, then you sign again. The widget may not work with a free Apple ID.
+**The IPA is not signed.** An iPhone refuses it as it is: sign it with your own Apple ID, for example with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). With a free Apple ID the signature lasts 7 days, then you sign again. The widgets may not work with a free Apple ID.
 
 ### Check the file
 
 Compare the checksum with `SHA256SUMS.txt` in the same release:
 
 ```bash
-shasum -a 256 Salam-1.2.9.apk
+shasum -a 256 Salam-1.3.0.apk
 ```
 
 ## First launch
 
-Stay online the first time: the app downloads the Quran fonts. After that, reciting and being corrected works offline. To read the whole mushaf offline: Réglages, Mise en page, Livre, « Télécharger tout le mushaf » (about 190 MB).
+Stay online the first time: the app downloads the Quran fonts. After that, reciting and being corrected works offline. To keep the whole mushaf (about 190 MB) or a reciter on the phone: Réglages, « Hors ligne ».
 
 ## Compared with other models
 

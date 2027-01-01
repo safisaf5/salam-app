@@ -46,19 +46,19 @@ export default function CoranEnregistre() {
   const completes = SOURATES.filter((x, i) => (parSourate.get(x.n)?.length ?? 0) >= compte[i]).length;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }} edges={['top', 'bottom', 'left', 'right']}>
       <EnTete titre="Mon Coran enregistré" onFermer={() => fermerEcran()} />
-      <Choix role="tab" style={{ paddingHorizontal: 20, paddingTop: 8 }} valeur={onglet} onChoisir={setOnglet}
+      <Choix role="tab" style={{ paddingHorizontal: 14, paddingTop: 12 }} valeur={onglet} onChoisir={setOnglet}
         choix={[{ v: 'trier', t: attente.length ? `À trier (${attente.length})` : 'À trier' }, { v: 'gardes', t: faits ? `Gardés (${faits})` : 'Gardés' }]} />
-      <ScrollView key={onglet} contentContainerStyle={{ padding: 20, paddingBottom: 110, gap: 12 }}>
+      <ScrollView key={onglet} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 110, gap: 10 }}>
         {onglet === 'trier' ? <ATrier key={riwaya} liste={attente} riwaya={riwaya} /> : (
         <>
         <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux }}>
           Chaque verset récité sans faute au niveau Tajwid ou Professeur peut être gardé. Verset après verset, tu enregistres tout le Coran de ta voix ({riwaya === 'warsh' ? 'Warsh' : 'Hafs'}).
         </Text>
 
-        <View style={{ backgroundColor: C.fondDoux, borderRadius: 16, padding: 16, gap: 8 }}>
-          <Text style={{ fontFamily: P.demi, fontSize: 28, color: C.encre }}>{faits} <Text style={{ fontFamily: P.normal, fontSize: 16, color: C.doux }}>versets sur {total}</Text></Text>
+        <View style={{ backgroundColor: C.panneau, borderRadius: 26, padding: 18, gap: 8 }}>
+          <Text style={{ fontFamily: P.demi, fontSize: 28, color: C.encre }}>{faits} <Text style={{ fontFamily: P.normal, fontSize: 16, color: C.doux }}>{faits > 1 ? 'versets' : 'verset'} sur {total}</Text></Text>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: C.trait, overflow: 'hidden' }}>
             <View style={{ width: `${Math.min(100, (faits / Math.max(1, total)) * 100)}%`, height: 8, backgroundColor: C.cobalt }} />
           </View>
@@ -67,10 +67,10 @@ export default function CoranEnregistre() {
           </Text>
         </View>
 
-        <View style={{ backgroundColor: C.fondDoux, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ backgroundColor: C.panneau, borderRadius: 26, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>Mettre mes versets de côté</Text>
-            <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>Un verset sans faute au niveau Tajwid ou Professeur va dans « À trier », sans rien afficher pendant que tu récites.</Text>
+            <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>Un verset sans faute au niveau Tajwid ou Professeur va dans « À trier », sans rien afficher pendant que tu récites.</Text>
           </View>
           <Switch thumbColor="#ffffff" value={proposer} onValueChange={choisirProposerGarder} trackColor={{ true: C.cobalt }} accessibilityLabel="Mettre de côté les versets récités sans faute" />
         </View>
@@ -87,9 +87,9 @@ export default function CoranEnregistre() {
           const n = compte[i];
           const ouvert = ouverte === x.n;
           return (
-            <View key={x.n} style={{ borderRadius: 14, borderWidth: 1, borderColor: C.trait, overflow: 'hidden' }}>
+            <View key={x.n} style={{ borderRadius: 26, backgroundColor: C.panneau, overflow: 'hidden' }}>
               <Pressable onPress={() => setOuverte(ouvert ? null : x.n)} accessibilityRole="button"
-                style={({ pressed }) => ({ padding: 14, gap: 6, backgroundColor: pressed ? C.cobaltClair : C.fond })}>
+                style={({ pressed }) => ({ padding: 16, gap: 8, backgroundColor: pressed ? C.cobaltClair : C.panneau })}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
                   <Text style={{ flex: 1, fontFamily: P.demi, fontSize: 16, color: C.encre }}>{x.n}. {x.nom}</Text>
                   <Text style={{ fontFamily: P.normal, fontSize: 14, color: vs.length >= n ? C.cobalt : C.doux }}>{vs.length >= n ? 'complète' : `${vs.length} / ${n}`}</Text>
@@ -106,12 +106,12 @@ export default function CoranEnregistre() {
                 return (
                   <View key={v} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.trait }}>
                     <Pressable onPress={() => jouer(uriDe(riwaya, x.n, v))} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Écouter le verset ${v}`}
-                      style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center' }}>
+                      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center' }}>
                       <Lecture taille={13} />
                     </Pressable>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.encre }}>Verset {v}</Text>
-                      <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux }}>
+                      <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>
                         {pr.duree.toFixed(1).replace('.', ',')} s · sans faute au niveau {titreNiveau(pr.niveau as Niveau)} · {new Date(pr.quand).toLocaleDateString('fr-CH')}
                       </Text>
                     </View>

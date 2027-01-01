@@ -178,6 +178,55 @@ class AlifLong(unittest.TestCase):
                 (Path(d) / "entrainement.json").write_text(json.dumps(infos))
                 self.assertEqual(texte_warsh.alifs_longs_appris(Path(d)), attendu, infos)
 
+    def test_celles_qui(self):
+        # « allâtî », écrit dans le Complexe comme « allatî » (« celle qui ») : seul le mot suivant les distingue
+        self.attendus((4, 15, "وَللَااتِۦۦيَااتِۦۦنَ"), (4, 23, "للَااتِۦۦۦۦۦءَرضَعنَكُم"), (4, 23, "للَااتِۦۦفِۦۦحُجُۥۥرِكُم"), (4, 23, "للَااتِۦۦدَخَلتُ"),
+                      (4, 34, "وَللَااتِۦۦتَخَاافُۥۥنَ"), (4, 126, "للَااتِۦۦلَااتُۥۥتُۥۥنَهُن"), (12, 50, "للَااتِۦۦقَططَعنَ"), (24, 58, "للَااتِۦۦلَاايَرجُۥۥنَ"),
+                      (33, 50, "للَااتِۦۦۦۦۦءَااتَيتَ"), (33, 50, "للَااتِۦۦهَااجَرنَ"))
+        from salam import texte_warsh as tw
+        trouves = [(s, v, m) for s in range(1, 115) for v in range(1, tw.nombre_versets(s) + 1)
+                   for t in [" ".join(tw.verset(s, v))] for m in tw._ALLATI.finditer(t)]
+        self.assertEqual(len(trouves), 10)                                               # les 68 autres sont au singulier
+        self.assertIn("للَتِۦۦوَقُۥۥدُهَ", self.sons(self.mots(2, 23)[:]))
+
+    def test_celles_qui_deux_longueurs_pour_un_modele_d_avant(self):
+        import numpy as np
+        from salam import texte_warsh
+        from salam_service import moteur
+        juste = self.sons(self.mots(4, 15)[:])
+        court = juste.replace("للَااتِ", "للَتِ")
+        origine, appris = moteur.entendre, texte_warsh.alifs_longs_appris
+        try:
+            for longs, son, attendu in ((True, juste, True), (True, court, False), (False, juste, True), (False, court, True)):
+                texte_warsh.alifs_longs_appris = lambda _: longs
+                moteur.entendre = lambda *_: (son, [1.0] * len(son), [i * 0.1 for i in range(len(son) + 1)])
+                mot = moteur.analyser(np.zeros(16000, np.float32), 4, 15, riwaya="warsh", texte_warsh=" ".join(texte_warsh.verset(4, 15)))["mots"][0]
+                self.assertEqual(mot["ok"], attendu, (longs, son[:12], mot))
+        finally:
+            moteur.entendre, texte_warsh.alifs_longs_appris = origine, appris
+
+    def test_u_long_sans_signe(self):
+        self.attendus((17, 7, "لِيَسُۥۥۥۥۥۥءُۥۥوُجُۥۥهَكُم"))                                        # « li-yasû'û »
+
+    def test_naql_apres_les_lettres_isolees(self):
+        # 29:1, « alif lâm mîma hasiba » ; après une reprise de souffle, la hamza se dit
+        import warsh
+        from salam import texte_warsh as tw
+        mots = tw.mots_phonetiseur(warsh, " ".join(tw.verset(29, 1)), lettres=("الٓمٓ",))
+        self.assertTrue(self.sons(mots[:]).startswith("ءَلِفلَااااااممممِۦۦۦۦۦۦمَحَسِبَ"))
+        self.assertTrue(self.sons(mots[1:]).startswith("ءَحَسِبَ"))
+        versets = [(s, v) for s in range(1, 115) for v in range(1, tw.nombre_versets(s) + 1)]
+        self.assertEqual([x for x in versets if tw._NAQL_LETTRES.search(" ".join(tw.verset(*x)))], [(29, 1)])
+
+    def test_kasra_ecrite_par_un_point(self):
+        # « sî'a », « sî'at » ; v14 les a appris sans voyelle
+        import warsh
+        from salam import texte_warsh as tw
+        for sourate, verset, juste, appris in ((11, 76, "سِۦۦۦۦۦۦءَبِهِم", "سيءَبِهِم"), (29, 33, "سِۦۦۦۦۦۦءَبِهِم", "سيءَبِهِم"), (67, 28, "سِۦۦۦۦۦۦءَتوُج", "سيءَتوُج")):
+            for longs, son in ((True, juste), (False, appris)):
+                mots = tw.mots_phonetiseur(warsh, " ".join(tw.verset(sourate, verset)), alifs_longs=longs)
+                self.assertIn(son, self.sons(mots[:]), (sourate, verset, longs))
+
     def test_cibles_d_entrainement(self):
         # training/affiner.py et pipelines/warsh_eval.py passent par pour_phonetiseur
         import imam

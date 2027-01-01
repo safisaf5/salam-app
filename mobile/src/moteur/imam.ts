@@ -93,7 +93,9 @@ function tempoDe(ref: Ref, heard: string, b: number[], times: number[] | null, t
   const src = nat.length >= 2 ? nat : tempo && tempo.length >= 3 ? tempo : [];
   if (!src.length) return null;
   const srt = [...src].sort((x, y) => x - y);
-  return srt[Math.floor(srt.length / 2)] / 2;
+  // deux madd seulement : le plus court. L'autre est souvent tenu parce que le récitant s'y arrête (17:7, « فَلَهَا ») : pris pour
+  // mesure, il ferait paraître trop court un madd de 6 temps
+  return srt[srt.length === 2 ? 0 : Math.floor(srt.length / 2)] / 2;
 }
 
 /** un son sans sa longueur : répétitions fondues, marques de madd / ghunna retirées */

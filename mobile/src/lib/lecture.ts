@@ -1,6 +1,7 @@
 // Un seul lecteur pour toute l'app : ta voix (le WAV du souffle) ou un imam (MP3 de quran.com).
 // Pendant l'écoute, iOS est en mode enregistrement et envoie le son dans l'écouteur du haut, presque inaudible :
 // on coupe donc le micro et on repasse en lecture seule avant de jouer.
+import { AppState } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
@@ -21,6 +22,21 @@ let etat = REPOS;
 const abonnes = new Set<() => void>();
 const changer = (e: Partial<EtatLecture>) => { etat = { ...etat, ...e }; abonnes.forEach((f) => f()); };
 export const useLecture = () => useSyncExternalStore((f) => { abonnes.add(f); return () => { abonnes.delete(f); }; }, () => etat);
+
+// Chaque demande d'écoute a son numéro : une réponse du réseau arrivée trop tard (ou un arrêt entre-temps) ne joue plus rien.
+// Jusqu'à la 1.2.9, toucher deux imams de suite faisait repartir le premier s'il répondait après le second.
+let demande = 0;
+/** une écoute va commencer (son adresse n'est pas encore connue) : le son en cours se tait tout de suite, le titre s'affiche */
+export function annoncer(titre: string): number {
+  avantLecture?.();
+  liberer(false);
+  changer({ actif: true, charge: true, titre });
+  return ++demande;
+}
+/** cette demande est toujours la dernière */
+export const encoreVoulue = (n: number) => n === demande;
+/** la demande a échoué (pas de connexion) : rien ne joue, le lecteur se referme */
+export function abandonner(n: number) { if (n === demande) { demande++; changer(REPOS); } }
 
 let resoudre: ((fini: boolean) => void) | null = null;   // jouerEnEntier attend la fin de la lecture en cours
 let finCourante: Promise<boolean> = Promise.resolve(false);
@@ -47,9 +63,9 @@ export function chercherLecture(t: number) { if (lecteur) { const x = Math.min(M
 /** appelé avant chaque lecture (la récitation s'y branche pour couper le micro) */
 export function avantDeJouer(f: (() => void) | null) { avantLecture = f; }
 
-export function arreterLecture() { liberer(false); }
+export function arreterLecture() { demande++; liberer(false); }
 /** avant un enregistrement : la lecture s'arrête, et la récitation rend le micro si elle écoutait */
-export function libererMicro() { liberer(false); avantLecture?.(); }
+export function libererMicro() { demande++; liberer(false); avantLecture?.(); }
 
 function charge(l: AudioPlayer): Promise<void> {
   return new Promise((ok, ko) => {
@@ -82,9 +98,11 @@ async function sessionLecture() {
 export async function jouer(uri: string, debut = 0, fin: number | null = null, vitesse = 1, info?: { titre?: string; suivi?: Suivi }) {
   avantLecture?.();
   arreterLecture();
+  const moi = demande;
   finCourante = new Promise((r) => { resoudre = r; });
   changer({ actif: true, charge: true, pause: false, position: debut, debut, fin: fin ?? 0, titre: info?.titre ?? '', suivi: info?.suivi ?? null, mot: -1 });
   try { await sessionLecture(); } catch (e) { if (__DEV__) console.log('[salam] session audio', e); }
+  if (moi !== demande) return;   // une autre écoute (ou un arrêt) est passée devant pendant l'ouverture de la session
   const l = createAudioPlayer(retrouver(uri));
   if (lecteur) { try { lecteur.remove(); } catch { /* déjà libéré */ } }   // deux appuis rapprochés : l'autre lecteur ne doit pas rester en mémoire
   lecteur = l;
@@ -94,6 +112,7 @@ export async function jouer(uri: string, debut = 0, fin: number | null = null, v
   if (debut > 0) await l.seekTo(debut);
   l.volume = 1;
   l.play();
+  if (__DEV__) console.log('[salam] joue', uri, debut.toFixed(2), fin?.toFixed(2) ?? 'fin', `${(l.duration || 0).toFixed(1)} s`);
   changer({ charge: false, fin: fin ?? (l.duration || 0) });
   // expo-audio n'envoie pas toujours didJustFinish : la fin se lit sur la position, ou sur un arrêt qui n'est pas une pause
   // La voix de l'imam va souvent jusqu'au bout du fichier : couper avant, c'est lui manger sa dernière lettre.
@@ -106,6 +125,7 @@ export async function jouer(uri: string, debut = 0, fin: number | null = null, v
       if (fin != null && t >= fin) { l.pause(); return liberer(true); }
       if (duree > 0 && (t >= duree - 0.02 || (aJoue && !l.playing && !etat.pause && t >= duree - 0.4))) return liberer(true);
       if (l.playing) { aJoue = true; arretDepuis = 0; }
+      else if (AppState.currentState === 'background') arretDepuis = 0;   // mis en pause par le téléphone, il reprendra au retour : ce n'est pas la fin
       else if (aJoue && !etat.pause) { arretDepuis ||= Date.now(); if (Date.now() - arretDepuis > 800) return liberer(true); }
       const ms = etat.suivi?.mots;
       let mot = -1;

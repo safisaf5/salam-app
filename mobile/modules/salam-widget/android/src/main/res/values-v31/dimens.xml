@@ -1,0 +1,4 @@
+<resources>
+  <!-- les coins choisis par le téléphone -->
+  <dimen name="salam_widget_rayon">@android:dimen/system_app_widget_background_radius</dimen>
+</resources>

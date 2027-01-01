@@ -1,0 +1,50 @@
+<resources>
+  <style name="SalamWidgetCarte">
+    <item name="android:background">@drawable/salam_widget_carte</item>
+    <item name="android:orientation">vertical</item>
+  </style>
+  <style name="SalamWidgetTexte">
+    <item name="android:textColor">@color/salam_widget_doux</item>
+    <item name="android:textSize">13sp</item>
+    <item name="android:breakStrategy">balanced</item>
+    <item name="android:hyphenationFrequency">none</item>
+  </style>
+  <style name="SalamWidgetEtiquette" parent="SalamWidgetTexte">
+    <item name="android:textColor">@color/salam_widget_etiquette</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:maxLines">1</item>
+  </style>
+  <style name="SalamWidgetTitre" parent="SalamWidgetTexte">
+    <item name="android:textColor">@color/salam_widget_encre</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:ellipsize">end</item>
+  </style>
+  <!-- texte arabe en image : réduit en gardant ses proportions s’il manque de place, jamais agrandi ni rogné -->
+  <style name="SalamWidgetArabe">
+    <item name="android:scaleType">centerInside</item>
+    <item name="android:tint">@color/salam_widget_encre</item>
+  </style>
+  <style name="SalamWidgetJour">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:orientation">vertical</item>
+  </style>
+  <style name="SalamWidgetLosange">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">24dp</item>
+    <item name="android:layout_marginBottom">4dp</item>
+    <item name="android:scaleType">centerInside</item>
+  </style>
+  <style name="SalamWidgetLettre" parent="SalamWidgetTexte">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:gravity">center</item>
+    <item name="android:importantForAccessibility">no</item>
+    <item name="android:maxLines">1</item>
+  </style>
+  <!-- avant Android 12 : deux bandes, celle du jour et celle de la nuit (values-night échange leur visibilité) -->
+  <style name="SalamWidgetBandeJour"><item name="android:visibility">visible</item></style>
+  <style name="SalamWidgetBandeNuit"><item name="android:visibility">gone</item></style>
+</resources>

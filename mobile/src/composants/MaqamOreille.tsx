@@ -55,7 +55,7 @@ export function MaqamOreille() {
           const bon = !!reponse && m.id === q.m.id, faux = reponse === m.id && !bon;
           return (
             <Pressable key={m.id} disabled={!parti || !!reponse} onPress={() => repondre(m.id)} accessibilityRole="button"
-              style={({ pressed }) => ({ width: '48.8%', minHeight: 54, borderRadius: 3, alignItems: 'center', justifyContent: 'center', paddingVertical: 6,
+              style={({ pressed }) => ({ width: '48.8%', minHeight: 54, borderRadius: 27, borderWidth: 1, borderColor: bon ? C.cobalt : faux ? C.faute : C.trait, alignItems: 'center', justifyContent: 'center', paddingVertical: 6,
                 backgroundColor: bon ? C.cobalt : faux ? C.fauteFond : pressed ? C.cobaltClair : C.fondDoux, opacity: !parti || (reponse && !bon && !faux) ? 0.45 : 1 })}>
               <Text style={{ fontFamily: P.gras, fontSize: 16, color: bon ? (C.sombre ? C.fond : '#fff') : faux ? C.fauteTexte : C.encre }}>{m.nom}</Text>
             </Pressable>

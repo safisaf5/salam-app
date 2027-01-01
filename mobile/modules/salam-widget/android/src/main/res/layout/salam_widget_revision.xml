@@ -1,0 +1,19 @@
+<!-- les textes écrits ici sont ceux de l’aperçu, dans le choix des widgets ; Vues.kt les remplace tous -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" style="@style/SalamWidgetCarte"
+  android:layout_width="match_parent" android:layout_height="match_parent">
+  <include layout="@layout/salam_widget_bande" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal"
+    android:paddingStart="@dimen/salam_widget_marge" android:paddingEnd="@dimen/salam_widget_marge"
+    android:paddingTop="@dimen/salam_widget_marge_haut" android:paddingBottom="@dimen/salam_widget_marge_bas">
+    <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+      <TextView android:id="@+id/salam_widget_etiquette" style="@style/SalamWidgetEtiquette" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_alignParentTop="true" android:text="@string/salam_widget_revision" />
+      <TextView android:id="@+id/salam_widget_sous" style="@style/SalamWidgetTexte" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true" android:maxLines="3" android:ellipsize="end" android:textSize="14sp" android:text="Aujourd’hui, puis Ya-Sin" />
+      <TextView android:id="@+id/salam_widget_titre" style="@style/SalamWidgetTitre" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_above="@id/salam_widget_sous" android:layout_alignWithParentIfMissing="true" android:textSize="26sp" android:text="Al-Mulk" />
+    </RelativeLayout>
+    <ImageView android:id="@+id/salam_widget_arabe" style="@style/SalamWidgetArabe" android:layout_width="wrap_content" android:layout_height="match_parent"
+      android:layout_marginStart="12dp" android:visibility="gone" />
+  </LinearLayout>
+</LinearLayout>

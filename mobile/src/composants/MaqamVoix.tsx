@@ -64,8 +64,8 @@ export function MaqamVoix({ ouvrir }: { ouvrir: (id: string) => void }) {
           {v.sorte !== 'court' && (
             <>
               <Courbe h={r.h} m={m} repos={placer(r.rep.repos[m.id], r.h)} />
-              <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>
-                En bleu, ta voix. Les lignes sont les notes du {m.nom}, et la ligne dorée la note de repos. Fais glisser pour voir la suite.
+              <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>
+                Le trait plein, c’est ta voix. Les lignes sont les notes du {m.nom}, et la ligne dorée la note de repos. Fais glisser pour voir la suite.
               </Text>
             </>
           )}
@@ -76,7 +76,7 @@ export function MaqamVoix({ ouvrir }: { ouvrir: (id: string) => void }) {
           </View>
         </View>
       )}
-      <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>
+      <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>
         Essai. Sur des récitateurs confirmés, quand l’app donne un nom après 30 secondes, il est juste 9 fois sur 10. Avec une voix d’amateur, elle peut se tromper plus souvent.
       </Text>
     </View>

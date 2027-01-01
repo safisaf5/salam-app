@@ -2,20 +2,20 @@
 // bascule Hafs / Warsh, fautes rangées en cartes « À reprendre » au-dessus du micro.
 import { router } from 'expo-router';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, P, POLICE_CORAN, chiffresArabes, policeDe } from '../theme';
+import { C, P, POLICE_WARSH, chiffresArabes, policeDe } from '../theme';
 import { useRecitation } from '../lib/recitation';
-import { allerA as ouvrirVerset, choisirRiwaya, choisirSourate, cibleDe, noterPlace, oublierCible, useVersionCible, useAffichage, useLignes, useRiwaya, useSourate, useTaille, useTajwid } from '../lib/preferences';
+import { useHistoires, allerA as ouvrirVerset, choisirRiwaya, choisirSourate, cibleDe, noterPlace, oublierCible, useVersionCible, useAffichage, useLignes, useRiwaya, useSourate, useTaille, useTajwid } from '../lib/preferences';
 import { colorer, TEINTES, type Couleur } from '../moteur/tajwid';
 import { FeuilleTajwid } from '../composants/FeuilleTajwid';
 import { NB_VERSETS_WARSH, versetHafs, versetWarsh } from '../donnees/warsh';
 import { BandeauSourate } from '../composants/BandeauSourate';
 import { bordsTexte } from '../composants/bords';
-import { ecrireMot } from '../composants/ecriture';
-import { ecrire, policePrete, usePolicesTexte } from '../lib/polices';
-import { Livre, pageV2, pageWarsh, POLICE_LIVRE, useMushafWarsh, versQPC, waqf } from '../composants/Livre';
+import { morceaux, ecrireMot } from '../composants/ecriture';
+import { ecrire, ecrireWarsh, policePrete, usePolicesTexte } from '../lib/polices';
+import { BASMALA, BASMALA_WARSH, CACHE, Livre, pageV2, pageWarsh, POLICE_LIVRE, useMushafWarsh, versQPC, waqf } from '../composants/Livre';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { FeuilleFaute } from '../composants/FeuilleFaute';
 import { RecapPriere } from '../composants/RecapPriere';
@@ -24,7 +24,11 @@ import { etatUnite, uniteDe, unites, useVersionProgression } from '../lib/progre
 import { titreNiveau } from '../moteur/niveaux';
 import { LignePhonetique } from '../composants/Phonetique';
 import { useProposerGarder, useGarderFautes, useLectureAuto, useNiveau, useReprise, useTheme } from '../lib/preferences';
-import { Chevron, Menu, Micro, Reglages } from '../composants/icones';
+import { Boucle, Cache, Chevron, Livre as IconeLivre, Menu, Micro, Mihrab, Reglages } from '../composants/icones';
+import { EcranVerre, SousVerre, Verre, Zellige } from '../composants/Verre';
+import { lecture, montrerTexte } from '../lib/navigation';
+import { reperesDe, rubAvant, sajdaApres } from '../lib/reperes';
+import { demarrerActivite, finirActivite, majActivite, surArret } from '../lib/activite';
 import type { MotSourate } from '../moteur/direct';
 import type { Faute } from '../lib/recitation';
 import * as Notifications from 'expo-notifications';
@@ -35,7 +39,6 @@ import { ECARTS, ecouterParCoeur, enregistrer, prendreParCoeur } from '../lib/re
 import { habitude } from '../lib/habitude';
 import { Entrainement } from '../composants/Entrainement';
 import { PastillesRecit } from '../composants/Recits';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useMotLu } from '../lib/lecture';
 import { traductionDe } from '../lib/traduction';
 import { LecteurFlottant } from '../composants/Lecteur';
@@ -51,26 +54,52 @@ type Bloc = { cle: string; s: number; titre?: true; versets: { v: number; debut:
 const MOTS_PAR_BLOC = 110;
 // mot caché en mode par cœur : à peine une ombre, on devine la place des mots sans pouvoir les lire
 // couleurs qui suivent le thème (C est modifié en place quand on change de thème)
-const cache = () => (C.sombre ? C.fondDoux : '#f2f4f8');
+/** les lignes vides d'un texte caché (par cœur), comme un cahier : on garde la place du passage, sans en voir un mot */
+function Cahier({ ligne }: { ligne: number }) {
+  const [h, setH] = useState(0);
+  return (
+    <View pointerEvents="none" onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 5, right: 5, top: 0, bottom: 0 }}>
+      {Array.from({ length: Math.round(h / ligne) }, (_, k) => <View key={k} style={{ position: 'absolute', left: 0, right: 0, top: Math.round((k + 0.84) * ligne), height: 1, backgroundColor: C.trait }} />)}
+    </View>
+  );
+}
 const surligne = () => (C.sombre ? C.fondDoux : '#eef2f9');   // verset en cours de récitation, comme le gris de Tarteel
 const VISIBILITE = { viewAreaCoveragePercentThreshold: 40 };  // FlatList refuse qu'il change d'un rendu à l'autre
 // espace entre deux mots : l'espace d'Amiri est large, et la justification l'étire encore ; un espace d'un quart de cadratin serre le texte comme un mushaf imprimé
 const ESPACE = '\u2005';
-const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
-// iOS 26 et plus : la barre du bas flotte en verre (Liquid Glass) au-dessus du texte qui défile ; sinon, barre pleine
-const VERRE = isLiquidGlassAvailable();
-const BARRE = 84;   // hauteur de la barre du bas (sans la zone de l'indicateur d'accueil)
+// la barre du bas flotte en verre au-dessus du texte qui défile, sur tous les téléphones
+const BARRE = 90;   // hauteur de la barre du bas (sans la zone de l'indicateur d'accueil)
 
-function Pastille({ children, actif, onPress, a11y }: { children: string; actif: boolean; onPress: () => void; a11y: string }) {
+/** un mode, dans la barre du bas : icône et nom */
+function Mode({ titre, Icone, actif, onPress, a11y, role = 'switch' }: { titre: string; Icone: (p: { taille?: number; couleur?: string }) => React.ReactNode; actif?: boolean; onPress: () => void; a11y: string; role?: 'switch' | 'button' }) {
+  const c = actif ? C.cobalt : C.encre;
   return (
-    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityState={{ checked: actif }} accessibilityLabel={a11y}
-      style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', borderWidth: 1.5,
-        borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : VERRE ? 'transparent' : C.fond }}>
-      <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 14, color: actif ? C.cobalt : C.doux }}>{actif ? `✓ ${children}` : children}</Text>
+    <Pressable onPress={onPress} accessibilityRole={role} accessibilityState={role === 'switch' ? { checked: !!actif } : undefined} accessibilityLabel={a11y}
+      style={({ pressed }) => ({ flex: 1, height: 60, borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: actif ? C.cobaltClair : 'transparent', opacity: pressed ? 0.65 : 1 })}>
+      <Icone taille={23} couleur={c} />
+      <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: actif ? P.gras : P.demi, fontSize: 13, color: c }}>{titre}</Text>
     </Pressable>
   );
 }
+
+/** une action du mode en cours, au-dessus de la barre */
+function Pastille({ children, actif, onPress, a11y }: { children: string; actif?: boolean; onPress: () => void; a11y: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole={actif === undefined ? 'button' : 'switch'} accessibilityState={actif === undefined ? undefined : { checked: actif }} accessibilityLabel={a11y}
+      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 17, borderRadius: 22, justifyContent: 'center', backgroundColor: actif ? C.cobalt : C.cobaltClair, opacity: pressed ? 0.7 : 1 })}>
+      <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: P.demi, fontSize: 15, color: actif ? (C.sombre ? C.fond : '#fff') : C.cobalt }}>{children}</Text>
+    </Pressable>
+  );
+}
+
+/** la voix, en neuf traits : on voit que l'app entend */
+const FORME = [0.35, 0.6, 0.9, 0.7, 1, 0.75, 0.95, 0.55, 0.35];
+const Onde = ({ niveau }: { niveau: number }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 34 }} accessible={false}>
+    {FORME.map((f, i) => <View key={i} style={{ width: 3.5, borderRadius: 2, height: 5 + 29 * f * Math.min(1, niveau * 1.25), backgroundColor: C.cobalt }} />)}
+  </View>
+);
 
 let notifTraitee = '';
 let accueilOuvert = false;   // l'accueil du premier lancement est déjà demandé   // identifiant de la dernière notification déjà ouverte
@@ -86,6 +115,7 @@ export default function Lecteur() {
   const riwaya = useRiwaya();
   // Livre : mushaf de Médine en Hafs, mushaf Warsh du Complexe en Warsh (src/composants/Livre.tsx)
   const choix = useAffichage();
+  const histoires = useHistoires();
   const affichage = choix;
   const parVerset = affichage === 'versets' || affichage === 'traduction';
   const lignes = useLignes();
@@ -125,16 +155,23 @@ export default function Lecteur() {
   // hauteur des cartes posées au-dessus de la barre (exercice, bilan) : la fin de la sourate doit pouvoir remonter au-dessus
   const [hautPanneaux, setHautPanneaux] = useState(0);
   const enExercice = useRef(false); enExercice.current = entrainement;
-  useEffect(() => { if (!enExercice.current) setIndices(new Set()); }, [numero, parCoeur]);
-  useEffect(() => { setEntrainement(false); }, [numero]);
-  const cacherTexte = (vis: Set<number> | null) => { if (vis) { setParCoeur(true); setIndices(vis); } else { setParCoeur(false); setIndices(new Set()); } };
+  useEffect(() => { if (!enExercice.current) setIndices(new Set()); }, [numero, parCoeur, riwaya]);   // un indice est une place de mot : elle change d'une lecture à l'autre
+  useEffect(() => { setEntrainement(false); }, [numero, riwaya]);   // l'imam et les places de mots de l'exercice sont ceux d'une lecture
+  // le texte caché par un exercice revient avec lui ; celui qu'on a caché soi-même (Par cœur, révision) reste caché
+  const parExercice = useRef(false);
+  const cacherTexte = (vis: Set<number> | null) => {
+    if (vis) { parExercice.current = true; setParCoeur(true); setIndices(vis); }
+    else if (parExercice.current) { parExercice.current = false; setParCoeur(false); setIndices(new Set()); }
+  };
+  const passerParCoeur = (oui: boolean) => { parExercice.current = false; setPriere(false); setEntrainement(false); setIndices(new Set()); setParCoeur(oui); };
   // sourate ouverte depuis un rappel de révision : on passe en par cœur
-  useEffect(() => { if (prendreParCoeur()) setParCoeur(true); }, [numero]);
+  useEffect(() => { if (prendreParCoeur()) passerParCoeur(true); }, [numero]);
   // exercice ouvert depuis les astuces de mémorisation
   const prendre = () => { const e = prendreExercice(); if (e) { setPriere(false); setExercice(e); setEntrainement(true); } };
   useEffect(() => { prendre(); }, [numero]);
-  useEffect(() => { ecouterExercice(prendre); return () => ecouterExercice(null); }, []);
-  useEffect(() => { ecouterParCoeur(() => { if (prendreParCoeur()) { setEntrainement(false); setParCoeur(true); } }); return () => ecouterParCoeur(null); }, []);
+  const ouverteIci = useRef(numero); ouverteIci.current = numero;
+  useEffect(() => { ecouterExercice((so) => { if (so === ouverteIci.current) prendre(); }); return () => ecouterExercice(null); }, []);
+  useEffect(() => { ecouterParCoeur(() => { if (prendreParCoeur()) passerParCoeur(true); }); return () => ecouterParCoeur(null); }, []);
   useEffect(() => {
     const ouvrir = (rep: Notifications.NotificationResponse | null) => {
       // la dernière notification touchée reste connue d'iOS : ne pas la rejouer à chaque remontage de l'écran
@@ -142,7 +179,7 @@ export default function Lecteur() {
       if (!id || id === notifTraitee) return;
       notifTraitee = id;
       const so = rep?.notification.request.content.data?.s;
-      if (typeof so === 'number') { setParCoeur(true); choisirSourate(so); }
+      if (typeof so === 'number') { passerParCoeur(true); choisirSourate(so); montrerTexte(); }
     };
     Notifications.getLastNotificationResponseAsync().then(ouvrir);
     const abo = Notifications.addNotificationResponseReceivedListener(ouvrir);
@@ -158,10 +195,22 @@ export default function Lecteur() {
     const t = setTimeout(() => { parti = true; router.push('/accueil'); }, 300);
     return () => { clearTimeout(t); if (!parti) accueilOuvert = false; };   // déjà ouvert : ne pas le rouvrir
   }, []);
+  useEffect(() => { lecture.ouverte++; return () => { lecture.ouverte--; }; }, []);
   const garderFautes = useGarderFautes();
   const lectureAuto = useLectureAuto();
   const proposerGarder = useProposerGarder();
   const s = useRecitation(numero, niveau, { priere, changerSourate: choisirSourate, riwaya, garderFautes, lectureAuto, changerRiwaya: choisirRiwaya, proposerGarder });
+  // en passant en par cœur, ce qui a été récité avant (et les fautes gardées) se cache aussi ; un mot revient quand il est redit
+  const [voile, setVoile] = useState<Set<number>>(new Set());
+  const etatsVus = useRef(s.etats); etatsVus.current = s.etats;
+  // nouvel essai : ce qui vient d'être récité se recache, et les indices de l'essai d'avant ne comptent plus
+  useEffect(() => { if (s.ecoute && parCoeur && !enExercice.current) { setVoile(new Set(Object.keys(etatsVus.current).map(Number))); setIndices(new Set()); } }, [s.ecoute]);
+  useEffect(() => { setVoile(parCoeur ? new Set(Object.keys(etatsVus.current).map(Number)) : new Set()); }, [parCoeur, numero, s.mots]);
+  useEffect(() => {
+    if (!parCoeur || !voile.size) return;
+    const redits = [...s.juges().keys()].filter((k) => k.startsWith(`${numero}:`)).map((k) => Number(k.split(':')[1])).filter((k) => voile.has(k));
+    if (redits.length) setVoile((x) => { const n = new Set(x); redits.forEach((k) => n.delete(k)); return n; });
+  }, [s.etats]);
   // fin d'une séance par cœur : la sourate est notée et revient selon la courbe de l'oubli
   // seulement une fois le dernier souffle corrigé, sur tout ce qui a été jugé pendant la séance
   const seance = useRef(false);
@@ -198,7 +247,6 @@ export default function Lecteur() {
   const mises = useRef<Record<string, { y: number; n: number }[]>>({});
   const positions = useRef<Record<string, Record<number, number>>>({});   // police du Complexe : hauteur de chaque mot dans son bloc  // ses lignes : hauteur et nombre de caractères
   const info = SOURATES[numero - 1];
-  const nbVersets = s.mots.length ? s.mots[s.mots.length - 1].v : info.versets;  // Warsh ne compte pas comme Hafs
 
   // En Hafs, le texte défile sur tout le Coran d'un seul tenant (les mots sont repérés par leur place dans le mushaf) ;
   // en Warsh, sourate par sourate. La sourate en cours est celle qu'on voit à l'écran.
@@ -230,7 +278,7 @@ export default function Lecteur() {
     // prière : le souffleur dore les mots qui suivent, la faute du moment est surlignée en rouge
     if (s.souffleur != null && place >= s.souffleur && place < s.souffleur + 4) return { color: C.encre, backgroundColor: C.sombre ? C.conseilFond : '#ffe08a' };
     if (s.alerte === place) return { color: C.faute, backgroundColor: C.fauteFond, textDecorationLine: 'underline' as const };
-    if (!e && parCoeur && !indices.has(place)) return { color: cache(), backgroundColor: courant ? C.cobaltClair : undefined };
+    if (parCoeur && !indices.has(place) && (!e || voile.has(place))) return { color: CACHE };   // pas de fond : il montrerait la longueur du mot attendu
     // le fond suit la voix même sur un mot déjà jugé : sans lui, relire un passage déjà en bleu ne montrait plus rien
     const fond = courant ? C.cobaltClair : !parCoeur && s.ecoute && s.suit && s.mots[place]?.v === versetCourant ? surligne() : null;
     const f = fond ? { backgroundColor: fond } : null;
@@ -240,8 +288,9 @@ export default function Lecteur() {
   };
   const toucherMot = (place: number) => {
     const i = fautes.findIndex((f) => f.place === place);
-    if (i >= 0) setOuverte(i);
-    else if (parCoeur && !s.etats[place] && !indices.has(place)) setIndices((x) => new Set(x).add(place));
+    const cachee = parCoeur && (!s.etats[place] || voile.has(place)) && !indices.has(place);   // sa feuille montrerait le mot et ses voisins
+    if (i >= 0 && !cachee) setOuverte(i);
+    else if (parCoeur && (!s.etats[place] || voile.has(place)) && !indices.has(place)) setIndices((x) => new Set(x).add(place));
     else {
       // mot coloré par le tajwid : on explique la couleur (sans couper l'écoute)
       const m = s.mots[place];
@@ -258,26 +307,43 @@ export default function Lecteur() {
   const mushafLivre = riwaya === 'warsh' ? mushafWarsh : s.mushaf;
   const debutL = mushafLivre ? mushafLivre.debutSourate[numero] : 0;
   const livre = affichage === 'livre' && !!mushafLivre;
+  // en changeant de lecture, l'ancien texte restait un instant à l'écran dans la police de l'autre lecture, lettres détachées :
+  // on attend que le texte affiché soit celui de la lecture choisie (et, en Livre, que ses pages soient prêtes)
+  const enChargement = !!s.mots.length && ((s.mots[0].mot.verset.r === 'warsh') !== (riwaya === 'warsh') || (affichage === 'livre' && !livre));
   const [pageLivre, setPageLivre] = useState(1);
+  const [versetLivre, setVersetLivre] = useState<{ g: number; n: number } | null>(null);   // verset à amener à l'écran dans le Livre
+  const viser = (g: number) => setVersetLivre((x) => ({ g, n: (x?.n ?? 0) + 1 }));
   // sans les couleurs du tajwid, le Livre suit l'édition 1421 (polices QCF), dont 25 pages commencent quelques mots plus loin
   const pageDe = (pl: number) => (riwaya === 'warsh' ? pageWarsh(pl) : pageV2(pl));
   useEffect(() => {
     const m = mushafLivre; if (!m) return;
     const [pa, pb] = m.bornesPage(pageLivre);
-    if (pb <= m.debutSourate[numero] || pa >= m.debutSourate[numero + 1]) setPageLivre(pageDe(m.place(numero, versetVu)));
+    if (pb <= m.debutSourate[numero] || pa >= m.debutSourate[numero + 1]) { setPageLivre(pageDe(m.place(numero, versetVu))); viser(m.place(numero, versetVu)); }
   }, [numero, mushafLivre]);
   // sourate finie, la place passe après le dernier mot : on reste sur sa page, sinon le Livre saute à la sourate suivante
   useEffect(() => { if (mushafLivre && s.ecoute) setPageLivre(pageDe(debutL + Math.max(0, Math.min(s.courant, s.mots.length - 1)))); }, [s.courant, s.ecoute]);
+  const demande = useRef<{ s: number; v: number; t: number } | null>(null);
   const tournerPage = (p: number) => {
     const m = mushafLivre!; const [pa, pb] = m.bornesPage(p);
     setPageLivre(p);
+    // le verset qu'on vient de demander est sur cette page : c'est lui que l'on lit, pas le premier de la page
+    const w = demande.current, gw = w ? m.place(w.s, w.v) : -1;
+    if (w && gw >= pa && gw < pb) { setVersetVu(w.v); if (w.s !== numero) choisirSourate(w.s); return; }
+    // en défilant jusqu'à lui, le Livre passe par d'autres pages : elles ne comptent pas
+    if (w && Date.now() - w.t < 2000) return;
+    demande.current = null;
     const deb = m.debutSourate[numero], fin = m.debutSourate[numero + 1];
     // autre sourate : son verset en haut de la page, sinon le Livre revient au début de la sourate
     if (pb <= deb || pa >= fin) { setVersetVu(m.mots[pa].v); choisirSourate(m.mots[pa].mot.verset.s); }
-    else setVersetVu(m.mots[Math.max(pa, deb)].v);
+    // le verset demandé, ou celui où la voix s'est arrêtée, reste le bon tant qu'il est sur cette page
+    else setVersetVu((x) => { const g = m.place(numero, x); return g >= pa && g < pb ? x : m.mots[Math.max(pa, deb)].v; });
   };
   const versetCourant = s.mots[Math.min(s.courant, s.mots.length - 1)]?.v ?? 1;
   const [versetVu, setVersetVu] = useState(() => cibleDe(numero) ?? 1);
+  // après une récitation, on est là où la voix s'est arrêtée, pas là où l'on regardait avant
+  const dernierDit = useRef<number | null>(null);
+  if (s.ecoute && s.suit && !enExercice.current) dernierDit.current = versetCourant;
+  useEffect(() => { if (!s.ecoute && dernierDit.current != null) { setVersetVu(dernierDit.current); dernierDit.current = null; } }, [s.ecoute]);
   // l'app se rouvre au dernier verset lu
   const vPlace = s.ecoute && s.suit ? versetCourant : versetVu;
   useEffect(() => {
@@ -294,10 +360,11 @@ export default function Lecteur() {
     const e = etatUnite(riwaya, uniteDe(unites(numero, s.mots, s.mushaf), place).cle);
     return e.maitrise ? 'Maîtrisé' : `Niveau ${e.niveau} · ${titreNiveau(e.niveau)}`;
   })();
-  const reperes = s.mushaf ? (() => {
-    const v = s.ecoute ? versetCourant : versetVu, pl = s.mushaf.place(numero, v);
-    return `Page ${pageDe(pl)} | Juz ${s.mushaf.juzDe(pl)} | Hizb ${s.mushaf.hizbDe(pl)} | ${numero}:${v}`;
-  })() : '';
+  const niveauCourt = ici?.replace(/ · .*/, '') ?? '';
+  // verset, page et juz, dans les deux lectures ; le niveau du passage suit, coupé s'il manque de place
+  const vIci = s.ecoute ? versetCourant : versetVu;
+  const rep = reperesDe(riwaya, numero, vIci);
+  const reperes = `Verset ${vIci} · page ${livre && !s.ecoute ? pageLivre : s.mushaf ? pageDe(s.mushaf.place(numero, vIci)) : rep.page} · juz ${rep.juz}${width >= 600 ? ` · hizb ${rep.hizb}` : ''}`;
   // défilement : la sourate visible devient la sourate en cours (sauf pendant l'écoute, où c'est la voix qui mène)
   const parDefilement = useRef(false);
   const visee = useRef<number | null>(null);
@@ -378,6 +445,20 @@ export default function Lecteur() {
     // l'écran ne se verrouille pas pendant l'écoute : iOS couperait le micro au milieu de la récitation
     if (s.ecoute) activateKeepAwakeAsync('ecoute').catch(() => {}); else deactivateKeepAwake('ecoute').catch(() => {});
   }, [s.ecoute]);
+  // ce qui a été jugé depuis le début de l'écoute
+  const seanceVive = s.ecoute || s.enCloture;
+  const bilanVoix = useMemo(() => { const j = seanceVive ? [...s.juges().values()] : []; return { justes: j.filter((e) => e !== 'faute').length, reprendre: j.filter((e) => e === 'faute').length }; }, [seanceVive, s.etats]);
+  // iPhone : la récitation en direct sur l'écran verrouillé et la Dynamic Island, avec un bouton pour arrêter
+  const bilanVif = useRef(bilanVoix); if (seanceVive) bilanVif.current = bilanVoix;
+  const direct = { sourate: numero, nom: info.nom, total: s.mots[s.mots.length - 1]?.v ?? 0, verset: versetCourant };
+  useEffect(() => { if (!seanceVive) return; demarrerActivite({ ...direct, riwaya }); return () => finirActivite(bilanVif.current); }, [seanceVive]);
+  useEffect(() => { if (s.ecoute) majActivite({ ...direct, ...bilanVoix }); }, [s.ecoute, numero, direct.total, versetCourant, bilanVoix]);
+  useEffect(() => surArret(s.arreter), [s.arreter]);
+  /** par cœur : montre le prochain mot caché, à partir de celui qu'on attend (ou du verset affiché) */
+  const donnerIndice = () => {
+    const de = s.ecoute ? s.courant : Math.max(0, s.mots.findIndex((m) => m.v === versetVu));
+    for (let k = de; k < s.mots.length; k++) if (!indices.has(k) && (!s.etats[k] || voile.has(k))) { setIndices((x) => new Set(x).add(k)); return; }
+  };
   const fautes = useMemo(() => Object.values(s.fautes).sort((a, b) => a.place - b.place), [s.fautes]);
   const avis = useAvis();
   // une faute se ferme de deux façons ; dans les deux cas l'avis est gardé (avec le son) pour améliorer la correction
@@ -453,15 +534,15 @@ export default function Lecteur() {
   // ouverture depuis la liste des juz / hizb : aller au verset demandé dès que ses mots sont là
   useEffect(() => {
     const v = cibleDe(numero);
-    if (v == null) return;
+    if (v == null || enChargement) return;        // le texte de l'autre lecture est encore là : le verset demandé n'y est pas au même endroit
     if (riwaya === 'hafs' && !s.mushaf) return;   // au lancement, la liste est refaite quand tout le Coran est prêt : on attend
     const i = indexDe(numero, v);
     if (i < 0) return;
-    oublierCible(); setVersetVu(v);
-    if (mushafLivre) setPageLivre(pageDe(mushafLivre.place(numero, v)));
+    oublierCible(); setVersetVu(v); demande.current = { s: numero, v, t: Date.now() };
+    if (mushafLivre) { setPageLivre(pageDe(mushafLivre.place(numero, v))); viser(mushafLivre.place(numero, v)); }
     sauter(i, numero);
     if (boites && !parVerset) caler(numero, v);
-  }, [blocs, numero, versionCible]);
+  }, [blocs, numero, versionCible, enChargement]);
   const essais = useRef(0);
 
   // un message passe quelques secondes puis s'en va ; un problème de micro reste jusqu'à la récitation suivante
@@ -510,44 +591,50 @@ export default function Lecteur() {
   }, [paysage]);
 
   return (
+    <EcranVerre>
     <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['top', 'left', 'right']}>
       {/* toujours rendue : démontée en paysage alors qu'elle cache la barre d'état, elle la laissait cachée en portrait */}
       <StatusBar hidden={paysage && !montrer} style={C.sombre ? 'light' : 'dark'} />
-      {/* barre : menu, sourate et repères sur une ligne fine (comme Tarteel), lecture Hafs / Warsh, réglages */}
+      {/* la mosaïque, sous l'heure et sous la barre */}
+      {!paysage && <Zellige largeur={width} hauteur={insets.top + hautBarre} voile={insets.top + 8} />}
+      {/* barre de verre : menu, sourate et repères, lecture Hafs ou Warsh, réglages */}
       <Animated.View pointerEvents={montrer ? 'auto' : 'none'} onLayout={(e) => setHautBarre(e.nativeEvent.layout.height)}
-        style={[{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 6, borderBottomWidth: 1, borderBottomColor: C.trait, backgroundColor: C.fond }, flottante && { ...flottante, top: insets.top, left: insets.left, right: insets.right }]}>
-        <Pressable onPress={() => router.push('/sourates')} hitSlop={8} style={{ padding: 8 }} accessibilityRole="button" accessibilityLabel="Sourates, juz et hizb"><Menu couleur={C.encre} /></Pressable>
-        <Pressable onPress={() => router.push('/sourates')} accessibilityRole="button"
-          style={{ flex: 1, backgroundColor: C.fondDoux, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>{info.nom}</Text>
-            <Chevron couleur={C.doux} />
-          </View>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: P.normal, fontSize: 12, color: C.doux, marginTop: 1 }}>
-            {priere && s.ecoute ? `Prière · rak‘a ${Math.max(1, s.rakaat)}${s.formule ? ` · ${s.formule}` : ''}`
-              : `${reperes || `${numero}:${s.ecoute ? versetCourant : versetVu}`}${ici ? ` · ${ici}` : ` · ${nbVersets} versets`}`}
-          </Text>
-        </Pressable>
-        <Pressable onPress={() => {
-          // on reste au même endroit : le verset vu est converti dans la numérotation de l'autre lecture
-          s.arreter();
-          ouvrirVerset(numero, riwaya === 'hafs' ? versetWarsh(numero, versetVu) : versetHafs(numero, versetVu));
-          choisirRiwaya(riwaya === 'hafs' ? 'warsh' : 'hafs');
-        }} accessibilityRole="button"
-          accessibilityLabel={`Lecture ${riwaya === 'hafs' ? 'Hafs' : 'Warsh'}, toucher pour changer`}
-          style={{ paddingHorizontal: 10, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: C.cobaltTexte, justifyContent: 'center' }}>
-          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 13, color: C.cobalt }}>{riwaya === 'hafs' ? 'Hafs' : 'Warsh'}</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push('/reglages')} hitSlop={8} style={{ padding: 8 }} accessibilityRole="button" accessibilityLabel="Réglages"><Reglages couleur={C.encre} /></Pressable>
+        style={[{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 17 }, flottante && { ...flottante, top: insets.top, left: insets.left, right: insets.right }]}>
+        <Verre rayon={30} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
+          <Pressable onPress={() => router.push('/sourates')} style={({ pressed }) => ({ width: 46, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })} accessibilityRole="button" accessibilityLabel="Menu : Coran, parcours, réglages"><Menu couleur={C.encre} /></Pressable>
+          <Pressable onPress={() => router.push('/sourates')} accessibilityRole="button" accessibilityLabel={`${info.nom}. ${reperes}${ici ? `. ${ici}` : ''}. Choisir une sourate`} style={{ flex: 1, paddingVertical: 7, paddingLeft: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ flexShrink: 1, fontFamily: P.gras, fontSize: 18, lineHeight: 23, color: C.encre }}>{info.nom}</Text>
+              <Chevron couleur={C.doux} />
+              {/* le niveau de correction du passage ; en toutes lettres quand l'écran est large, et dans les Réglages */}
+              {!!niveauCourt && <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ flexShrink: 2, fontFamily: P.demi, fontSize: 13.5, color: orTexte(), marginLeft: 3 }}>{niveauCourt}</Text>}
+            </View>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: P.normal, fontSize: 13.5, lineHeight: 18, color: C.doux }}>
+              {priere && s.ecoute ? `Prière, rak‘a ${Math.max(1, s.rakaat)}${s.formule ? ` · ${s.formule}` : ''}` : reperes}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => {
+            // on reste au même endroit : le verset vu est converti dans la numérotation de l'autre lecture
+            s.arreter();
+            ouvrirVerset(numero, riwaya === 'hafs' ? versetWarsh(numero, versetVu) : versetHafs(numero, versetVu));
+            choisirRiwaya(riwaya === 'hafs' ? 'warsh' : 'hafs');
+          }} accessibilityRole="button" hitSlop={4}
+            accessibilityLabel={`Lecture ${riwaya === 'hafs' ? 'Hafs' : 'Warsh'}, toucher pour changer`}
+            style={({ pressed }) => ({ paddingHorizontal: 14, height: 40, borderRadius: 20, marginHorizontal: 4, backgroundColor: C.cobalt, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+            <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: P.demi, fontSize: 15, color: C.sombre ? C.fond : '#fff' }}>{riwaya === 'hafs' ? 'Hafs' : 'Warsh'}</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/reglages')} style={({ pressed }) => ({ width: 46, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })} accessibilityRole="button" accessibilityLabel="Réglages"><Reglages couleur={C.encre} /></Pressable>
+        </Verre>
       </Animated.View>
 
-      {!s.pret ? (
+      <SousVerre>
+      {!s.pret || (enChargement && s.erreur) ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           {s.erreur ? (
             <>
               <Text style={{ fontFamily: P.normal, fontSize: 15, lineHeight: 22, color: C.texte, paddingHorizontal: 24, textAlign: 'center' }}>Le correcteur n’a pas pu se charger. Ferme les autres apps ouvertes, puis réessaie.</Text>
-              <Text style={{ fontFamily: P.normal, fontSize: 12, color: C.doux, paddingHorizontal: 24, textAlign: 'center' }}>{s.erreur}</Text>
-              <Pressable onPress={s.recharger} accessibilityRole="button" style={{ backgroundColor: C.cobalt, borderRadius: 10, paddingHorizontal: 18, paddingVertical: 10 }}>
+              <Text style={{ fontFamily: P.normal, fontSize: 13.5, color: C.doux, paddingHorizontal: 24, textAlign: 'center' }}>{s.erreur}</Text>
+              <Pressable onPress={s.recharger} accessibilityRole="button" style={{ backgroundColor: C.cobalt, borderRadius: 24, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center' }}>
                 <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.sombre ? C.fond : '#fff' }}>Réessayer</Text>
               </Pressable>
             </>
@@ -556,10 +643,11 @@ export default function Lecteur() {
         </View>
       ) : (
       <Pressable style={{ flex: 1 }} disabled={!paysage} onPress={basculerBarres} accessible={false}>
-      {livre ? (
-        <Livre key={policesTexte ? 'polices' : 'sans-polices'} riwaya={riwaya} paysage={paysage} onDefiler={cacherBarres} mushaf={mushafLivre!} largeur={width - insets.left - insets.right} page={pageLivre} onPage={tournerPage} marge={8 + (paysage || VERRE ? BARRE : 0) + (VERRE && !paysage ? insets.bottom : 0)} tajwid={tajwid}
-          version={{ e: s.etats, c: s.courant, k: s.ecoute, suit: s.suit, parCoeur, indices, avis, tajwid, sf: s.souffleur, al: s.alerte, theme }}
-          styleMot={(g) => (g >= debutL && g - debutL < s.mots.length ? styleMot(g - debutL) : null)}
+      {enChargement ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.cobalt} /></View> : livre ? (
+        <Livre key={policesTexte ? 'polices' : 'sans-polices'} riwaya={riwaya} paysage={paysage} onDefiler={cacherBarres} mushaf={mushafLivre!} largeur={width - insets.left - insets.right} page={pageLivre} onPage={tournerPage} marge={8 + BARRE + (!paysage ? insets.bottom : 0)} tajwid={tajwid} uni={parCoeur /* les couleurs des règles se verraient sur un mot caché */}
+          version={{ e: s.etats, c: s.courant, k: s.ecoute, suit: s.suit, parCoeur, indices, voile, avis, tajwid, sf: s.souffleur, al: s.alerte, theme }}
+          suivi={s.ecoute && s.suit ? debutL + Math.max(0, Math.min(s.courant, s.mots.length - 1)) : null} visee={versetLivre}
+          styleMot={(g) => (g >= debutL && g - debutL < s.mots.length ? styleMot(g - debutL) : parCoeur ? { color: CACHE } : null)}
           onVerset={(g) => { const m = mushafLivre!.mots[g]; setVerset({ s: m.mot.verset.s, v: m.v }); }}
           marque={(g) => { const m = mushafLivre!.mots[g]; return !!marqueDe(riwaya, m.mot.verset.s, m.v); }}
           onMot={(g) => {
@@ -584,7 +672,7 @@ export default function Lecteur() {
           scrollEventThrottle={100}
           onScroll={(e) => { decalage.current = e.nativeEvent.contentOffset.y; if (glisse.current && e.nativeEvent.contentOffset.y < 600) remonter(); }}
           viewabilityConfig={VISIBILITE}
-          contentContainerStyle={{ paddingHorizontal: 9, paddingTop: 4 + (paysage ? hautBarre : 0), paddingBottom: 40 + (paysage || VERRE ? BARRE : 0) + (VERRE && !paysage ? insets.bottom : 0) + hautPanneaux }}
+          contentContainerStyle={{ paddingHorizontal: 9, paddingTop: 4 + (paysage ? hautBarre : 0), paddingBottom: 40 + BARRE + (!paysage ? insets.bottom : 0) + hautPanneaux }}
           initialNumToRender={4} windowSize={9} maxToRenderPerBatch={4}
           renderItem={({ item: bloc, index: ib }: { item: Bloc; index: number }) => {
             if (bloc.titre) return <TitreSourate s={bloc.s} taille={taille} premier={ib === 0 && debut === 0} complexe={complexe} />;
@@ -600,43 +688,57 @@ export default function Lecteur() {
                 <View style={{ flex: 1, height: 1, backgroundColor: C.trait }} />
               </View>
             )}
-            {!parCoeur && <PastillesRecit s={bloc.s} versets={bloc.versets.map((x) => x.v)} riwaya={riwaya} />}
+            {histoires && !parCoeur && <PastillesRecit s={bloc.s} versets={bloc.versets.map((x) => x.v)} riwaya={riwaya} />}
             {(affichage !== 'traduction' || lignes.arabe || parCoeur) && (() => {
               const styleTexte = { fontFamily: policePrete(complexe ? POLICE_LIVRE : police), fontSize: taille, lineHeight: Math.round(taille * (parVerset ? 1.9 : 2)), writingDirection: 'rtl', color: C.texte } as const;
               const mot = (item: Bloc['versets'][number], m: Bloc['versets'][number]['mots'][number], j: number) => {
                 const place = item.debut + j - base;    // place dans la sourate en cours
-                const st0 = courante ? styleMot(place) : parCoeur ? { color: cache() } : null;
+                const st0 = courante ? styleMot(place) : parCoeur ? { color: CACHE } : null;
                 const st = motLu && motLu === `${m.mot.verset.s}:${m.mot.verset.v}:${m.mot.k}` ? { color: C.cobalt, ...(st0 ?? {}), backgroundColor: surligne(), borderRadius: 6 } : st0;   // un mot masqué le reste
                 const t = (complexe ? versQPC(m.mot.verset.t[m.mot.k]) : m.mot.verset.t[m.mot.k]) + waqf(m.mot.verset.s, m.mot.verset.v, m.mot.k, m.mot.verset.r);
                 // couleurs du tajwid sur les mots encore neutres (une faute, un mot récité gardent leur couleur)
                 const parts = tajwid && !(st && 'color' in st && st.color) ? colorer(m.mot.verset, m.mot.k, t) : null;
-                return { st, contenu: parts && parts.length > 1 ? parts.map((x, n) => x.c ? <Text key={n} style={{ color: TEINTES[x.c] }}>{ecrireMot(riwaya, x.t)}</Text> : <Fragment key={n}>{ecrireMot(riwaya, x.t)}</Fragment>) : ecrireMot(riwaya, t),
+                const { s: sv, v: vv } = m.mot.verset, rub = rubAvant(riwaya, sv, vv, m.mot.k), sajda = sajdaApres(riwaya, sv, vv, m.mot.k === m.mot.verset.t.length - 1);
+                const corps = parts && parts.length > 1 ? morceaux(parts).map((x, n) => x.c ? <Text key={n} style={{ color: TEINTES[x.c] }}>{ecrireMot(riwaya, x.t)}</Text> : <Fragment key={n}>{ecrireMot(riwaya, x.t)}</Fragment>) : ecrireMot(riwaya, t);
+                const or = st && 'color' in st && st.color === CACHE ? undefined : { color: orTexte() };   // les signes d'un mot caché se cachent avec lui
+                return { st, contenu: rub || sajda ? <>{rub && <Text style={or}>{'\u06DE '}</Text>}{corps}{sajda && <Text style={or}>{' \u06E9'}</Text>}</> : corps,
                   toucher: () => (courante ? toucherMot(place) : ouvrirVerset(bloc.s, item.v)),
                   long: () => setVerset({ s: bloc.s, v: item.v }) };
               };
               if (boites) {
                 // police du Complexe : la justification d'iOS efface la dernière voyelle de chaque ligne. Chaque mot est donc
-                // une boîte, les lignes sont remplies par l'espace entre les mots ; la dernière ligne reste à droite.
+                // une boîte. L'espace entre les mots est toujours le même : les lignes ne sont pas étirées jusqu'au bord gauche
+                // (jusqu'à la 1.2.9, une ligne courte avait des mots très écartés).
                 // gardée d'un rendu à l'autre : onLayout ne repasse pas quand seule la couleur d'un mot change
                 const pos = (positions.current[bloc.cle] ??= {});
                 const bd = bordsTexte(taille, Platform.OS === 'android');   // sans elle, la fin des mots et les signes de pause sont rognés
                 return (
+                  <View>
+                  {parCoeur && <Cahier ligne={styleTexte.lineHeight} />}
                   <View ref={(t) => { texteRefs.current[bloc.cle] = t; }}
-                    style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Math.round(taille * 0.28), paddingHorizontal: 5 }}>
+                    style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'flex-start', columnGap: Math.round(taille * 0.24), paddingHorizontal: 5 }}>
                     {bloc.versets.map((item) => [
                       ...item.mots.map((m, j) => {
                         const x = mot(item, m, j);
-                        return <Text key={item.debut + j} onLayout={(e) => { pos[item.debut + j] = e.nativeEvent.layout.y; }}
+                        const place = (e: { nativeEvent: { layout: { y: number } } }) => { pos[item.debut + j] = e.nativeEvent.layout.y; };
+                        const avecNumero = !parVerset && j === item.mots.length - 1;
+                        const texte = <Text key={item.debut + j} allowFontScaling={false} onLayout={avecNumero ? undefined : place}
                           style={[styleTexte, bd.style, x.st]} suppressHighlighting onPress={x.toucher} onLongPress={x.long}>{bd.avant}{x.contenu}{bd.apres}</Text>;
+                        // le numéro reste avec le dernier mot du verset : il ne commence jamais une ligne
+                        return avecNumero ? (
+                          <View key={item.debut + j} onLayout={place} style={{ flexDirection: 'row-reverse', columnGap: Math.round(taille * 0.24) }}>
+                            {texte}
+                            <Text allowFontScaling={false} style={[styleTexte, { color: numero_(bloc.s, item.v) }]} onPress={() => setVerset({ s: bloc.s, v: item.v })}>{ecrire(riwaya, '\u06DD' + chiffresArabes(item.v))}</Text>
+                          </View>
+                        ) : texte;
                       }),
-                      !parVerset && <Text key={`n${item.v}`} style={[styleTexte, { color: numero_(bloc.s, item.v) }]} onPress={() => setVerset({ s: bloc.s, v: item.v })}>{ecrire(riwaya, '\u06DD' + chiffresArabes(item.v))}</Text>,
                     ])}
-                    <View style={{ flexGrow: 1 }} />
+                  </View>
                   </View>
                 );
               }
               return (
-                <Text ref={(t) => { texteRefs.current[bloc.cle] = t; }}
+                <Text allowFontScaling={false} ref={(t) => { texteRefs.current[bloc.cle] = t; }}
                   onTextLayout={(e) => { mises.current[bloc.cle] = e.nativeEvent.lines.map((l) => ({ y: l.y, n: l.text.length })); }}
                   style={[styleTexte, { textAlign: parVerset ? 'right' : 'justify', paddingHorizontal: 5 }]}>
                   {bloc.versets.map((item) => [
@@ -675,6 +777,7 @@ export default function Lecteur() {
       )}
       </Pressable>
       )}
+      </SousVerre>
 
       {/* au-dessus de la barre du bas : fautes à reprendre, message */}
       <View pointerEvents="box-none" onLayout={(e) => setHautPanneaux(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: BARRE + insets.bottom + 8, gap: 10 }}>
@@ -687,9 +790,9 @@ export default function Lecteur() {
           if (!ms.length) return null;
           const t = ms.map((m, i) => <Fragment key={i}>{i ? ' ' : ''}{ecrireMot(riwaya, (complexe ? versQPC(m.mot.verset.t[m.mot.k]) : m.mot.verset.t[m.mot.k]) + waqf(m.mot.verset.s, m.mot.verset.v, m.mot.k, m.mot.verset.r))}</Fragment>);
           return (
-            <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 12, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8,
+            <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 12, borderRadius: 26, paddingHorizontal: 20, paddingVertical: 10,
               backgroundColor: suite ? (C.sombre ? C.conseilFond : '#fff4cc') : C.fauteFond, borderWidth: 1.5, borderColor: suite ? '#e0a100' : C.faute }}>
-              <Text style={{ fontFamily: P.demi, fontSize: 13, color: suite ? C.conseilTexte : C.fauteTexte }}>{suite ? 'La suite' : 'Attendu'} · {ms[0].mot.verset.s}:{ms[0].v}</Text>
+              <Text style={{ fontFamily: P.demi, fontSize: 14, color: suite ? C.conseilTexte : C.fauteTexte }}>{suite ? 'La suite' : 'Attendu'} · {ms[0].mot.verset.s}:{ms[0].v}</Text>
               <Text style={{ fontFamily: policePrete(complexe ? POLICE_LIVRE : police), fontSize: 34, lineHeight: 64, color: C.encre, textAlign: 'right', writingDirection: 'rtl' }}>{t}</Text>
             </View>
           );
@@ -697,46 +800,61 @@ export default function Lecteur() {
         {entrainement && s.pret && (
           <Entrainement s={s} numero={numero} riwaya={riwaya} versetVu={versetVu} cacher={cacherTexte} depart={exercice} onFermer={() => setEntrainement(false)} />
         )}
+        {/* l'aide du mode en cours */}
+        {s.pret && !entrainement && (parCoeur || (priere && !s.ecoute)) && (
+          <Verre rayon={26} style={{ marginHorizontal: 12, ...(parCoeur ? { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 18, paddingRight: 7, paddingVertical: 7 } : { gap: 7, paddingHorizontal: 18, paddingTop: 9, paddingBottom: 13 }) }}>
+            <Text maxFontSizeMultiplier={1.3} style={{ ...(parCoeur ? { flex: 1 } : null), paddingVertical: 4, fontFamily: P.normal, fontSize: 14.5, lineHeight: 20, color: C.encre }}>
+              {parCoeur ? <><Text style={{ fontFamily: P.gras }}>Texte caché.</Text> {s.ecoute ? 'Un mot t’échappe ?' : 'Chaque mot revient quand tu l’as récité.'}</> : <><Text style={{ fontFamily: P.gras }}>Prière.</Text> Pose le téléphone devant toi et touche le micro.</>}
+            </Text>
+            {parCoeur ? <Pastille onPress={donnerIndice} a11y="Un indice : montrer le mot suivant">Un indice</Pastille> : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <Pastille actif={ecranNoir} onPress={() => setEcranNoir((x) => !x)} a11y="Écran noir : enregistrer sans regarder">Écran noir</Pastille>
+                {reprise && <Pastille onPress={() => ouvrirVerset(reprise.s, vReprise)} a11y={`Reprendre au verset ${reprise.s}:${vReprise}, là où la dernière prière s’est arrêtée`}>{`Reprendre ${reprise.s}:${vReprise}`}</Pastille>}
+              </View>
+            )}
+          </Verre>
+        )}
         {/* pendant une prière, rien d'autre que la suite soufflée ; pendant un exercice, sa carte dit déjà le résultat */}
-        {!(priere && s.ecoute) && (
-          <Bulle fautes={entrainement ? [] : fautes} fin={s.ecoute || entrainement ? null : finSeance} message={messageVu} aTrier={s.ecoute ? 0 : neufs} riwaya={riwaya}
+        {!(priere && s.ecoute) && (!s.ecoute || !!messageVu) && (
+          <Bulle fautes={entrainement ? [] : fautes} fin={s.ecoute || entrainement ? null : finSeance} message={messageVu} aTrier={finSeance && !s.ecoute && !entrainement ? neufs : 0} riwaya={riwaya}
             ouvrirFaute={setOuverte} ouvrirEnregistrements={() => router.push('/enregistre')} />
         )}
       </View>
 
-      {/* barre du bas : petits boutons à gauche, micro rond à droite ; le texte s'arrête au-dessus */}
-      <Animated.View pointerEvents={montrer ? 'auto' : 'none'} style={VERRE
-        ? [{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom - 6, 10), height: BARRE - 8, zIndex: 10 }, flottante && { opacity: fondu }]
-        : [{ height: BARRE + insets.bottom, paddingBottom: insets.bottom, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8,
-        backgroundColor: C.fond, borderTopWidth: 1, borderTopColor: C.trait }, flottante && { ...flottante, bottom: 0 }]}>
-        <Verre>
-        {s.ecoute ? (
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.4} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, fontFamily: P.demi, fontSize: 15, color: C.encre }}>
-            {priere ? `Prière · rak‘a ${Math.max(1, s.rakaat)}` : 'J’écoute…'}  <Text style={{ fontFamily: P.normal, color: C.doux }}>touche le micro pour arrêter</Text>
-          </Text>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
-            <Pastille actif={priere} onPress={() => { if (!priere) { setParCoeur(false); setEntrainement(false); } setPriere(!priere); }} a11y="Mode prière">Prière</Pastille>
-            {priere
-              ? <>
-                  <Pastille actif={ecranNoir} onPress={() => setEcranNoir((x) => !x)} a11y="Écran noir : enregistrer sans regarder">Écran noir</Pastille>
-                  {reprise && <Pastille actif={false} onPress={() => ouvrirVerset(reprise.s, vReprise)} a11y={`Reprendre au verset ${reprise.s}:${vReprise}, là où la dernière prière s’est arrêtée`}>{`↻ ${reprise.s}:${vReprise}`}</Pastille>}
-                </>
-              : <>
-                  <Pastille actif={parCoeur && !entrainement} onPress={() => { setEntrainement(false); setParCoeur((x) => !x); }} a11y="Mode par cœur : texte caché">Par cœur</Pastille>
-                  <Pastille actif={entrainement} onPress={() => { if (entrainement) cacherTexte(null); setExercice('menu'); setEntrainement((x) => !x); }} a11y="S’entraîner : écouter puis réciter, continue le verset">S’entraîner</Pastille>
-                </>}
-          </ScrollView>
-        )}
-        <Pressable disabled={!s.pret} onPress={() => (s.ecoute ? s.arreter() : s.demarrer(Math.max(0, s.mots.findIndex((m) => m.v === versetVu))))}
-          onLongPress={s.simuler ? () => s.simuler!(priere ? `${SERVEUR_ESSAI}/priere.wav` : `${SERVEUR_ESSAI}/${riwaya === 'warsh' ? 'warsh-fatiha' : 'fatiha'}.wav`) : undefined}
-          accessibilityRole="button" accessibilityLabel={s.ecoute ? 'Arrêter l’écoute' : priere ? 'Commencer la prière' : 'Réciter'}
-          style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: s.ecoute ? C.faute : C.cobalt, opacity: s.pret ? 1 : 0.4,
-            transform: [{ scale: s.ecoute ? 1 + Math.min(s.niveau, 1) * 0.12 : 1 }],
-            shadowColor: s.ecoute ? C.faute : C.cobalt, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
-          <Micro taille={28} couleur={C.sombre && !s.ecoute ? C.fond : '#fff'} />
-        </Pressable>
+      {/* barre du bas : les modes de chaque côté du micro ; pendant l'écoute, où l'on en est, la voix et l'arrêt */}
+      <Animated.View pointerEvents={montrer ? 'auto' : 'none'} style={[{ position: 'absolute', left: 10 + insets.left, right: 10 + insets.right, bottom: Math.max(insets.bottom - 8, 10), height: BARRE - 10, zIndex: 10 }, flottante && { opacity: fondu }]}>
+        <Verre rayon={40} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: s.ecoute ? 14 : 2, paddingLeft: s.ecoute ? 22 : 7, paddingRight: 7 }}>
+          {s.ecoute ? (
+            <>
+              <View style={{ flex: 1 }} accessible accessibilityLiveRegion="none">
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: P.gras, fontSize: 17, color: C.encre }}>{priere ? `Rak‘a ${Math.max(1, s.rakaat)}` : s.suit ? `Verset ${versetCourant}` : 'J’écoute…'}</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>
+                  {bilanVoix.justes + bilanVoix.reprendre === 0 ? 'Récite, l’app te suit' : <>{bilanVoix.justes} {bilanVoix.justes > 1 ? 'justes' : 'juste'}{bilanVoix.reprendre ? <Text style={{ fontFamily: P.demi, color: C.fauteTexte }}>, {bilanVoix.reprendre} à reprendre</Text> : null}</>}
+                </Text>
+              </View>
+              <Onde niveau={s.niveau} />
+            </>
+          ) : (
+            <>
+              <Mode titre="Coran" Icone={IconeLivre} role="button" onPress={() => router.push('/sourates')} a11y="Coran : sourates, révisions, méthodes pour mémoriser" />
+              <Mode titre="Par cœur" Icone={Cache} actif={parCoeur && !entrainement} onPress={() => passerParCoeur(entrainement || !parCoeur)} a11y="Mode par cœur : texte caché" />
+            </>
+          )}
+          <Pressable disabled={!s.pret} onPress={() => (s.ecoute ? s.arreter() : s.demarrer(Math.max(0, s.mots.findIndex((m) => m.v === versetVu))))}
+            onLongPress={s.simuler ? () => s.simuler!(priere ? `${SERVEUR_ESSAI}/priere.wav` : `${SERVEUR_ESSAI}/${riwaya === 'warsh' ? 'warsh-fatiha' : 'fatiha'}.wav`) : undefined}
+            accessibilityRole="button" accessibilityLabel={s.ecoute ? 'Arrêter l’écoute' : priere ? 'Commencer la prière' : 'Réciter'}
+            style={({ pressed }) => ({ width: 66, height: 66, borderRadius: 33, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: s.ecoute ? C.faute : C.cobalt, opacity: s.pret ? (pressed ? 0.85 : 1) : 0.4,
+              transform: [{ scale: s.ecoute ? 1 + Math.min(s.niveau, 1) * 0.06 : 1 }],
+              shadowColor: s.ecoute ? C.faute : C.ombre, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } })}>
+            {s.ecoute ? <View style={{ width: 22, height: 22, borderRadius: 5, backgroundColor: C.sombre ? C.fond : '#fff' }} /> : <Micro taille={29} couleur={C.sombre ? C.fond : '#fff'} />}
+          </Pressable>
+          {!s.ecoute && (
+            <>
+              <Mode titre="S’entraîner" Icone={Boucle} actif={entrainement} onPress={() => { if (entrainement) cacherTexte(null); setPriere(false); setExercice('menu'); setEntrainement((x) => !x); }} a11y="S’entraîner : écouter puis réciter, continue le verset" />
+              <Mode titre="Prière" Icone={Mihrab} actif={priere} onPress={() => { if (!priere) { setParCoeur(false); setEntrainement(false); } setPriere(!priere); }} a11y="Mode prière" />
+            </>
+          )}
         </Verre>
       </Animated.View>
 
@@ -744,9 +862,9 @@ export default function Lecteur() {
         // écran noir : rien ne s'allume pendant la prière ; deux touches rapprochées arrêtent (une touche par mégarde ne fait rien)
         <Pressable accessibilityRole="button" accessibilityLabel="Toucher deux fois pour arrêter l’enregistrement"
           onPress={() => { const t = Date.now(); if (t - derniereTouche.current < 450) s.arreter(); derniereTouche.current = t; }}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: insets.bottom + 40 }}>
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20, backgroundColor: '#000', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: insets.bottom + 40 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#5a1015', marginBottom: 14 }} />
-          <Text style={{ fontFamily: P.normal, fontSize: 13, color: '#3a3f4d', textAlign: 'center' }}>
+          <Text style={{ fontFamily: P.normal, fontSize: 14, color: '#3a3f4d', textAlign: 'center' }}>
             Enregistrement de la prière · rak‘a {Math.max(1, s.rakaat)}{'\n'}Touche deux fois pour arrêter
           </Text>
         </Pressable>
@@ -756,15 +874,16 @@ export default function Lecteur() {
         onTafsir={tafsirActif ? () => { const x = verset; setVerset(null); setTimeout(() => setTafsir(x), 350); } : undefined} /> : null}
       {tafsir ? <FeuilleTafsir s={tafsir.s} v={tafsir.v} riwaya={riwaya} onFermer={() => setTafsir(null)} /> : null}
       {s.bilanPriere ? <RecapPriere bilan={s.bilanPriere} onFermer={s.fermerBilan}
-        onVoir={(so) => { s.fermerBilan(); choisirSourate(so); }} /> : null}
+        onVoir={(so) => { s.fermerBilan(); setPriere(false); choisirSourate(so); }} /> : null}
       <FeuilleFaute fautes={fautes} index={ouverte} sourate={numero} onFermer={() => setOuverte(null)} onChanger={setOuverte}
         onCorrige={corrige} onPasFaute={pasFaute} motsAutour={motsAutour} nbMots={(f) => s.mots[f.place]?.mot.verset.t.length ?? 0} />
     </SafeAreaView>
+    </EcranVerre>
   );
 }
 
 /** en-tête de sourate dans le texte qui défile : cartouche à double filet, nom en calligraphie, puis la basmala
- *  (glyphe ﷽ d'Amiri, calligraphiée comme dans les mushafs) ; pas de basmala pour At-Tawba, ni pour Al-Fatiha en Hafs
+ *  dans l'écriture et à la taille du texte (la ligature ﷽, très étirée, n'avait pas les mêmes proportions) ; pas de basmala pour At-Tawba, ni pour Al-Fatiha en Hafs
  *  (c'est son verset 1 ; Warsh ne la compte pas, on l'écrit en tête). Warsh a sa propre numérotation. */
 
 function TitreSourate({ s, taille, premier, complexe }: { s: number; taille: number; premier: boolean; complexe: boolean }) {
@@ -772,19 +891,9 @@ function TitreSourate({ s, taille, premier, complexe }: { s: number; taille: num
   return (
     <View style={{ alignItems: 'center', marginTop: premier ? 8 : 28, marginBottom: 4 }}>
       <BandeauSourate n={s} nom={info.ar} versets={complexe ? info.versets : NB_VERSETS_WARSH[s - 1]} />
-      {(s !== 1 || !complexe) && s !== 9 && <Text style={{ fontFamily: policePrete(POLICE_CORAN), fontSize: Math.round(taille * 1.05), lineHeight: Math.round(taille * 2.1), color: C.encre, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit>{'\uFDFD'}</Text>}
+      {(s !== 1 || !complexe) && s !== 9 && (
+        <Text style={{ fontFamily: policePrete(complexe ? POLICE_LIVRE : POLICE_WARSH), fontSize: taille, lineHeight: Math.round(taille * 2.2), marginTop: 8, color: C.encre, textAlign: 'center' }} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel="Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux">{complexe ? BASMALA : ecrireWarsh(BASMALA_WARSH)}</Text>
+      )}
     </View>
-  );
-}
-
-/** la barre du bas : une capsule de verre (iOS 26 et plus), ou ses enfants tels quels */
-function Verre({ children }: { children: React.ReactNode }) {
-  if (!VERRE) return <>{children}</>;
-  return (
-    // le verre suit le thème de l'app, pas l'apparence du système : en Nuit, une capsule claire rendait les libellés illisibles
-    <GlassView glassEffectStyle="regular" isInteractive colorScheme={C.sombre ? 'dark' : 'light'}
-      style={{ flex: 1, borderRadius: 38, paddingLeft: 12, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
-      {children}
-    </GlassView>
   );
 }

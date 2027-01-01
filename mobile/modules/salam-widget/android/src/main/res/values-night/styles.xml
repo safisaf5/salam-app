@@ -1,0 +1,4 @@
+<resources>
+  <style name="SalamWidgetBandeJour"><item name="android:visibility">gone</item></style>
+  <style name="SalamWidgetBandeNuit"><item name="android:visibility">visible</item></style>
+</resources>

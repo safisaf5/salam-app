@@ -1,0 +1,10 @@
+<!-- les couleurs de src/theme.ts : zellige bleu et blanc le jour, « Coran bleu » la nuit (values-night) -->
+<resources>
+  <color name="salam_widget_page">#ffffff</color>
+  <color name="salam_widget_encre">#14213d</color>
+  <color name="salam_widget_doux">#45506d</color>
+  <color name="salam_widget_etiquette">#86661c</color>
+  <color name="salam_widget_accent">#1f4fa3</color>
+  <color name="salam_widget_vide">#8b95ad</color>
+  <color name="salam_widget_filet">#c9a24a</color>
+</resources>

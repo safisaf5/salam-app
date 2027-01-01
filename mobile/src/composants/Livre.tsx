@@ -5,28 +5,25 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, Text, View, type TextStyle } from 'react-native';
 import * as Font from 'expo-font';
-import { chargerPolice, ecrireWarsh, policePage, policePrete, POLICES_TEXTE } from '../lib/polices';
-import { choisirModeLivre, useModeLivre, type ModeLivre } from '../lib/livre';
+import { chargerPolice, ecrire, ecrireWarsh, policePage, policePrete, POLICES_TEXTE, warshDeSecours } from '../lib/polices';
+import { choisirModeLivre, useModeLivre, useZoomLivre, type ModeLivre } from '../lib/livre';
 import { ressources } from '../lib/ressources';
 import { C, P, POLICE_WARSH, chiffresArabes } from '../theme';
 import { orTexte } from './Marge';
 import { BandeauSourate } from './BandeauSourate';
-import { bordsTexte, DEPASSE } from './bords';
-import { ecrireMot } from './ecriture';
+import { DEPASSE } from './bords';
+import { ecrireMot, morceaux } from './ecriture';
 import { colorer, TEINTES } from '../moteur/tajwid';
 import { construire, type Mushaf } from '../moteur/mushaf';
+import { versQPC } from '../moteur/ecriture';
+import { composer, ESPACE_RUB, largeurA, ligneDe, tailleLivre, type LigneLivre, type LigneSource, type Morceau, type Reglage } from '../moteur/composition';
 import { NB_VERSETS_WARSH } from '../donnees/warsh';
+import { rubAvant, sajdaApres } from '../lib/reperes';
 
 // polices QCF V2 : chaque mot est un glyphe de la police de sa page, [place, glyphe] ; place -1 pour le numéro de
 // verset. Lignes [-s] : cartouche de la sourate s ; [0] : basmala.
 type LigneV2 = [number, string][] | [number];
 const LIVRE2: LigneV2[][] = require('../donnees/livre2.json');
-// les mêmes lignes en mots [a, b), pour écrire la page avec la police du texte quand la sienne n'est pas là (hors ligne)
-const LIVRE: number[][][] = LIVRE2.map((pg) => pg.map((l) => {
-  if (!Array.isArray(l[0])) return l as [number];
-  const g = (l as [number, string][]).map((x) => x[0]).filter((x) => x >= 0);
-  return [Math.min(...g), Math.max(...g) + 1];
-}));
 const DEBUTS_V2 = LIVRE2.map((pg) => {
   for (const l of pg) if (Array.isArray(l[0])) for (const [pl] of l as [number, string][]) if (pl >= 0) return pl;
   return 0;
@@ -47,6 +44,9 @@ export function pageWarsh(place: number) {
   while (a < b) { const m = (a + b + 1) >> 1; if (DEBUTS_WARSH[m] <= place) a = m; else b = m - 1; }
   return a + 1;
 }
+// largeur de chaque mot, en cadratins (scripts/largeurs_livre.py)
+const LARGEURS: { v2: string[]; v4: string[] } = require('../donnees/largeurs_hafs.json');
+const LARGEURS_WARSH: { mots: string; numeros: string } = require('../donnees/largeurs_warsh.json');
 let mushafWarsh: Promise<Mushaf> | null = null;
 /** tout le Coran Warsh en une liste de mots, découpé en pages du mushaf Warsh (le Coran Warsh est déjà chargé
  *  pour la récitation : ressources() le garde en mémoire) */
@@ -69,30 +69,21 @@ export function useMushafWarsh(actif: boolean): Mushaf | null {
   return actif ? m : null;
 }
 export const POLICE_LIVRE = 'KFGQPCHafs';
-const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+export const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 // basmala en Warsh, dans l'écriture du Coran Warsh de l'app (fin du verset 27:30)
-const BASMALA_WARSH = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0874\u06EC\u0644\u0644\u0651\u064E\u0647\u0650 \u0874\u06EC\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 \u0874\u06EC\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
+export const BASMALA_WARSH = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0874\u06EC\u0644\u0644\u0651\u064E\u0647\u0650 \u0874\u06EC\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 \u0874\u06EC\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
 const ANDROID = Platform.OS === 'android';
-/** petit blanc entre deux mots d'une ligne QCF : ces polices n'ont pas d'espace, et celle de secours change de largeur d'un
- *  téléphone à l'autre (0,10 cadratin sur iPhone, 0,2 sur Android). On prend donc celle de la police livrée avec l'app. */
-const blanc = (f: number) => <Text style={{ fontFamily: P.normal, fontSize: f * 0.72 }}>{'\u00A0'}</Text>;
-const INDEX = LIVRE.map((_, i) => i);
-const BAS = 0;    // la barre du bas est hors de la page
-const INTERLIGNE = 1.72;  // hauteur d'une ligne en tailles de police : la police du Complexe tient dans 1,7
-// le texte de l'app (Tanzil) note le soukoun U+0652 et le zéro des lettres muettes U+06DF ; la police du Complexe
-// suit l'écriture du mushaf de Médine : soukoun U+06E1, zéro rond U+0652 (sinon un ◌ s'affiche sur le و de أُو۟لَـٰٓئِكَ)
-// Tanzil allonge avec un tatwil avant l'alif suscrit (ـٰ) : la police du Complexe le pose sur la lettre, sinon un trait
-// parasite apparaît. Le tanwin suivi du petit mîm bas (ًۭ, idgham/ikhfa) s'écrit en tanwin « ouvert » (U+08F0-08F2).
+/** blanc entre deux mots, de n points : une espace insécable de la police livrée avec l'app, toujours la même sur tous les
+ *  téléphones (les polices de page n'en ont pas, et celle de secours change de largeur d'un téléphone à l'autre) */
+const ESPACE_HANKEN = 0.26;
+const blanc = (n: number) => <Text style={{ fontFamily: P.normal, fontSize: Math.max(0.5, n / ESPACE_HANKEN) }}>{'\u00A0'}</Text>;
+const INDEX = LIVRE2.map((_, i) => i);
 // signes de pause du mushaf (ج، صلى، قلى, ۛ…), absents du texte phonétique : repris du texte uthmani de Tanzil
 const WAQF: Record<string, Record<string, string>> = require('../donnees/waqf.json');
 // en Warsh, les mêmes signes reportés mot à mot sur la numérotation Warsh (scripts/traduction_warsh.mjs)
 const WAQF_WARSH: Record<string, Record<string, string>> = require('../donnees/waqf_warsh.json');
 export const waqf = (s: number, v: number, k: number, r?: string) => (r === 'warsh' ? WAQF_WARSH : WAQF)[`${s}:${v}`]?.[k] ?? '';
-export const versQPC = (m: string) => m
-  .replace(/\u0652/g, '\u06E1').replace(/\u06DF/g, '\u0652')
-  .replace(/\u0640(?=[\u064B-\u0652\u06E1]*\u0670)/g, '')
-  .replace(/\u0640(?:\u064E\u0654|\u0654\u064E)\u0627/g, '\u0623\u0653')   // ٱلۡـَٔاخِرَةِ → ٱلۡأٓخِرَةِ, comme le texte du Complexe
-  .replace(/\u064B\u06ED/g, '\u08F0').replace(/\u064C\u06ED/g, '\u08F1').replace(/\u064D\u06ED/g, '\u08F2');
+export { versQPC };
 
 interface Props {
   mushaf: Mushaf;
@@ -106,38 +97,84 @@ interface Props {
   marge: number;                                  // place laissée en bas pour le micro
   version: unknown;                               // change quand les couleurs des mots changent
   tajwid?: boolean;                               // lettres colorées selon les règles du tajwid
+  uni?: boolean;                                  // texte caché : mêmes pages, sans aucune couleur de règle
   paysage?: boolean;                              // à l'horizontale : la page défile en hauteur, le texte suit la largeur
   onDefiler?: () => void;                         // début d'un défilement (pour cacher les barres)
   riwaya?: 'hafs' | 'warsh';                      // Warsh : mushaf Warsh du Complexe, places du Coran Warsh
+  suivi?: number | null;                          // mot que la voix suit (place dans tout le Coran) : sa ligne reste à l'écran
+  visee?: { g: number; n: number } | null;        // verset demandé : sa ligne est amenée à l'écran (n change à chaque demande)
 }
 
 const NB_PAGES = 604;
 // défilement : l'en-tête de chaque page (filet et numéro) en plus de ses 15 lignes
 const HAUT_PAGE = 6, BAS_PAGE = 34;
 
+/** marge de chaque côté de la page */
+const COTE = 8;
+/** hauteur d'une ligne, en tailles de lettres : au moins / en défilant / agrandi ou à l'horizontale */
+const LIGNE = { hafs: [1.62, 1.8, 1.74], warsh: [1.7, 1.85, 1.82] } as const;
+
+/** largeur de ۞ et de ۩ dans la police Warsh du Complexe, en cadratins */
+const LARGE_RUB = 0.62, LARGE_SAJDA = 0.45;
+/** les mots d'une page et leur largeur, tels que la police de cette page les dessine */
+function source(n: number, riwaya: 'hafs' | 'warsh', tajwid: boolean, mushaf: Mushaf): LigneSource[] {
+  if (riwaya === 'warsh') {
+    return LIVRE_WARSH[n - 1].map((l) => {
+      if (l.length === 1) return l[0] < 0 ? { s: -l[0] } : { basmala: true as const };
+      const mots: Morceau[] = [];
+      for (let g = l[0]; g < l[1]; g++) {
+        const m = mushaf.mots[g], v = m.mot.verset, fin = m.mot.k === v.t.length - 1;
+        mots.push({ g, c: '', l: largeurA(LARGEURS_WARSH.mots, g) + (rubAvant('warsh', v.s, v.v, m.mot.k) ? LARGE_RUB + ESPACE_RUB : 0) + (sajdaApres('warsh', v.s, v.v, fin) ? LARGE_SAJDA + ESPACE_RUB : 0) });
+        if (fin) mots.push({ g: -1 - g, c: '', l: largeurA(LARGEURS_WARSH.numeros, m.v - 1) });
+      }
+      return { mots };
+    });
+  }
+  let i = 0, dernier = DEBUTS_V2[n - 1] - 1;   // un numéro peut ouvrir la page : il suit le dernier mot de la page d'avant
+  const w = LARGEURS[tajwid ? 'v4' : 'v2'][n - 1];
+  return LIVRE2[n - 1].map((l) => {
+    if (!Array.isArray(l[0])) return (l[0] as number) < 0 ? { s: -(l[0] as number) } : { basmala: true as const };
+    return { mots: (l as [number, string][]).map(([g, c]) => { if (g >= 0) dernier = g; return { g: g >= 0 ? g : -1 - dernier, c, l: largeurA(w, i++) + (c.includes(' ') ? ESPACE_RUB : 0) }; }) };
+  });
+}
+const reglage = (n: number, riwaya: 'hafs' | 'warsh', tajwid: boolean, dispo: number, zoom: number, plafond?: number): Reglage =>
+  ({ ecriture: riwaya === 'warsh' ? 'warsh' : tajwid ? 'v4' : 'v2', dispo: riwaya === 'warsh' && warshDeSecours() ? dispo - 6 : dispo, zoom, plafond, centre: n <= 2 });
+
+/** hauteur de chaque page et place de son haut, en défilant (gardées : 604 pages à composer) */
+let mesures: { cle: string; haut: number[] } | null = null;
+function hauts(riwaya: 'hafs' | 'warsh', tajwid: boolean, dispo: number, zoom: number, mushaf: Mushaf): number[] {
+  const cle = [riwaya, tajwid, dispo, zoom].join();
+  if (mesures?.cle === cle) return mesures.haut;
+  const haut = [0];
+  for (let n = 1; n <= NB_PAGES; n++) {
+    const o = reglage(n, riwaya, tajwid, dispo, zoom);
+    const lignes = composer(source(n, riwaya, tajwid, mushaf), o).length;
+    haut.push(haut[n - 1] + HAUT_PAGE + lignes * Math.round(tailleLivre(o) * LIGNE[riwaya][1]) + BAS_PAGE);
+  }
+  mesures = { cle, haut };
+  return haut;
+}
+
 export function Livre(props: Props) {
-  const { largeur, page, onPage, marge, version, tajwid = false, paysage = false, onDefiler, riwaya = 'hafs' } = props;
+  const { largeur, page, onPage, marge, version, tajwid = false, uni = false, paysage = false, onDefiler, riwaya = 'hafs', mushaf, suivi = null, visee = null } = props;
   const mode = useModeLivre();
+  // couché, la page remplit déjà la largeur : agrandie en plus, il n'en restait que deux lignes
+  const reglee = useZoomLivre(), zoom = paysage ? 1 : reglee;
   const defiler = mode === 'defiler';
   const liste = useRef<FlatList<number>>(null);
   const affichee = useRef(page);
-  // taille du texte : une ligne du mushaf doit tenir dans la largeur, et les 15 lignes au-dessus du micro
   const [hauteur, setHauteur] = useState(0);
-  const parLargeur = (largeur - 24) / 17.2;
   // la barre du bas (en verre sur iOS 26) passe par-dessus le Livre : les 15 lignes tiennent au-dessus d'elle
   const hUtile = Math.max(0, hauteur - marge);
-  const parHauteur = hauteur && !paysage && !defiler ? (hUtile - BAS - 30) / (15 * INTERLIGNE) : parLargeur;
-  const fs = Math.max(14, Math.floor(Math.min(paysage ? 44 : 30, parLargeur, parHauteur)));
-  // défilement : toutes les pages ont la même hauteur (liste virtualisée sans mesure), lignes réglées sur la largeur
-  const hLigne = Math.round(fs * 1.8);
-  const hPage = HAUT_PAGE + 15 * hLigne + BAS_PAGE;
-  const pas = defiler ? hPage : largeur;
-  const offsetDe = (p: number) => (p - 1) * pas;
+  const dispo = largeur - 2 * COTE;
+  const haut = useMemo(() => (defiler ? hauts(riwaya, tajwid, dispo, zoom, mushaf) : null), [defiler, riwaya, tajwid, dispo, zoom, mushaf]);
+  const pas = haut ? `d${dispo}/${zoom}/${tajwid}` : `p${largeur}`;
+  const offsetDe = (p: number) => (haut ? haut[p - 1] : (p - 1) * largeur);
   // polices des pages voisines chargées à l'approche (Hafs : une police par page)
   const prevenir = (p: number) => {
     if (riwaya !== 'hafs') return;
     for (const q of [p, p + 1, p - 1, p + 2]) if (q >= 1 && q <= NB_PAGES) {
-      const { famille, url } = policePage(q, tajwid);
+      const { famille, url } = policePage(q, tajwid, uni);
       chargerPolice(famille, url).catch(() => {});
     }
   };
@@ -149,19 +186,46 @@ export function Livre(props: Props) {
     prevenir(page);
     liste.current?.scrollToOffset({ offset: offsetDe(page), animated: proche });
   }, [page]);
+  // en défilant, la ligne du mot récité (ou du verset demandé) est amenée au tiers de l'écran ; en tournant les pages, c'est la
+  // page elle-même qui défile si elle est agrandie (voir PageMushaf)
+  const montrerLigne = (g: number, animated: boolean) => {
+    if (!haut || !hauteur) return;
+    const p = riwaya === 'warsh' ? pageWarsh(g) : pageV2(g), o = reglage(p, riwaya, tajwid, dispo, zoom);
+    const k = ligneDe(composer(source(p, riwaya, tajwid, mushaf), o), g), h = Math.round(tailleLivre(o) * LIGNE[riwaya][1]);
+    affichee.current = p;
+    liste.current?.scrollToOffset({ offset: Math.max(0, haut[p - 1] + HAUT_PAGE + Math.max(0, k) * h - hauteur * 0.28), animated });
+  };
+  const ligneSuivie = useRef('');
+  useEffect(() => {
+    if (suivi == null || !haut) { ligneSuivie.current = ''; return; }
+    const p = riwaya === 'warsh' ? pageWarsh(suivi) : pageV2(suivi);
+    const cle = `${p}/${ligneDe(composer(source(p, riwaya, tajwid, mushaf), reglage(p, riwaya, tajwid, dispo, zoom)), suivi)}`;
+    if (cle === ligneSuivie.current) return;
+    ligneSuivie.current = cle;
+    montrerLigne(suivi, true);
+  }, [suivi, haut, hauteur]);
+  // une seule fois par demande : après une rotation ou un changement de taille, la page ramenait à un verset visé bien avant
+  const viseeFaite = useRef(0);
+  useEffect(() => {
+    if (!visee || visee.n === viseeFaite.current) return;
+    if (!haut) { viseeFaite.current = visee.n; return; }
+    const t = setTimeout(() => { viseeFaite.current = visee.n; montrerLigne(visee.g, false); }, 60);
+    return () => clearTimeout(t);
+  }, [visee?.n, haut, !hauteur]);
   // au montage (ouverture, changement de lecture ou de mode), la liste ne tient pas toujours initialScrollIndex :
   // on se recale sur la page voulue une fois la mise en page faite
   useEffect(() => {
     const caler = () => liste.current?.scrollToOffset({ offset: offsetDe(affichee.current), animated: false });
     prevenir(affichee.current);
+    if (visee && haut) return;
     requestAnimationFrame(caler);
     const t = setTimeout(caler, 300);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // l'écran tourne : la largeur d'une page change, on se replace sur la page affichée
+  // l'écran tourne, ou le texte change de taille : on se replace sur la page affichée
   const pasAvant = useRef(pas);
-  const tourne = useRef(false);            // pendant la rotation, la position lue par le défilement est fausse
+  const tourne = useRef(false);            // pendant ce temps, la position lue par le défilement est fausse
   if (pasAvant.current !== pas) tourne.current = true;
   useEffect(() => {
     if (pasAvant.current === pas) return;
@@ -172,9 +236,11 @@ export function Livre(props: Props) {
     return () => clearTimeout(t);
   }, [pas]);
   // défilement : la page en cours est celle qui occupe le haut de l'écran (un tiers de la hauteur)
-  const finDefilement = (y: number) => {
+  const finDefilement = (x: number) => {
     if (tourne.current) return;
-    const p = Math.min(NB_PAGES, Math.max(1, Math.floor((y + (defiler ? hauteur / 3 : largeur / 2)) / pas) + 1));
+    let p = Math.floor((x + largeur / 2) / largeur) + 1;
+    if (haut) { const y = x + hauteur / 3; let a = 0, b = NB_PAGES - 1; while (a < b) { const m = (a + b + 1) >> 1; if (haut[m] <= y) a = m; else b = m - 1; } p = a + 1; }
+    p = Math.min(NB_PAGES, Math.max(1, p));
     if (p !== affichee.current) { affichee.current = p; onPage(p); }
   };
   const prevenirRef = useRef(prevenir); prevenirRef.current = prevenir;
@@ -183,16 +249,15 @@ export function Livre(props: Props) {
   });
   const rendre = ({ item: i }: { item: number }) => {
     const n = i + 1;
-    const commun = { n, mushaf: props.mushaf, largeur, fs, hauteur: hUtile, styleMot: props.styleMot, onMot: props.onMot, onVerset: props.onVerset, marque: props.marque, marge, version, tajwid, onDefiler, paysage,
-      hLigne: defiler ? hLigne : undefined };
-    const contenu = riwaya === 'warsh' ? <PageWarsh {...commun} /> : <PageQCF {...commun} />;
-    if (!defiler) return contenu;
+    const contenu = <PageMushaf n={n} riwaya={riwaya} mushaf={mushaf} largeur={largeur} hauteur={hUtile} zoom={zoom} styleMot={props.styleMot} onMot={props.onMot} onVerset={props.onVerset} marque={props.marque}
+      marge={marge} version={version} tajwid={tajwid} uni={uni} onDefiler={onDefiler} paysage={paysage} defile={defiler} suivi={suivi} visee={visee} />;
+    if (!haut) return contenu;
     return (
-      <View style={{ height: hPage, width: largeur, paddingTop: HAUT_PAGE }}>
-        <View style={{ height: 15 * hLigne, justifyContent: 'center' }}>{contenu}</View>
+      <View style={{ height: haut[n] - haut[n - 1], width: largeur, paddingTop: HAUT_PAGE }}>
+        <View style={{ flex: 1 }}>{contenu}</View>
         <View style={{ height: BAS_PAGE, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
           <View style={{ flex: 1, height: 1, backgroundColor: C.trait }} />
-          <Text style={{ fontFamily: P.demi, fontSize: 12, color: C.pale }}>{n}</Text>
+          <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.doux }}>{n}</Text>
           <View style={{ flex: 1, height: 1, backgroundColor: C.trait }} />
         </View>
       </View>
@@ -210,14 +275,14 @@ export function Livre(props: Props) {
       showsHorizontalScrollIndicator={false}
       showsVerticalScrollIndicator={defiler}
       initialScrollIndex={page - 1}
-      getItemLayout={(_, i) => ({ length: pas, offset: pas * i, index: i })}
+      getItemLayout={(_, i) => (haut ? { length: haut[i + 1] - haut[i], offset: haut[i], index: i } : { length: largeur, offset: largeur * i, index: i })}
       windowSize={defiler ? 5 : 3}
       initialNumToRender={defiler ? 2 : 1}
       maxToRenderPerBatch={2}
       removeClippedSubviews={defiler}
       contentContainerStyle={defiler ? { paddingBottom: marge + 60 } : undefined}
       keyExtractor={(i) => String(i)}
-      extraData={[version, tajwid, paysage, hLigne]}
+      extraData={[version, tajwid, uni, paysage, pas, suivi, visee]}
       onScrollBeginDrag={onDefiler}
       onViewableItemsChanged={vues.current}
       onMomentumScrollEnd={(e) => finDefilement(defiler ? e.nativeEvent.contentOffset.y : e.nativeEvent.contentOffset.x)}
@@ -246,277 +311,138 @@ export function ReglageLivre() {
   );
 }
 
-type PropsPage = { n: number; mushaf: Mushaf; largeur: number; fs: number; hauteur: number; styleMot: Props['styleMot']; onMot: Props['onMot']; onVerset?: Props['onVerset']; marque?: Props['marque']; marge: number; version: unknown; tajwid: boolean;
-  onDefiler?: () => void; paysage: boolean; hLigne?: number };
-
-const Page = memo(function Page({ n, mushaf, largeur, fs, hauteur, styleMot, onMot, onVerset, marque, marge, tajwid, hLigne }: PropsPage) {
-  const lignes = LIVRE[n - 1];
-  const centre = n <= 2;   // Al-Fatiha et le début d'Al-Baqara : lignes courtes, centrées
-  // les 15 lignes remplissent la hauteur, comme une page de mushaf ; jamais plus serrées que la police ne le permet
-  const h = hLigne ?? Math.max(Math.round(fs * INTERLIGNE), Math.floor((hauteur - 30) / 15));
-  const police = policePrete(POLICE_LIVRE);
-  const st = useMemo(() => ({ fontFamily: police, fontSize: fs, color: C.texte } as TextStyle), [fs, police]);
-  // largeur naturelle de chaque ligne (mots collés), mesurée une fois : comme dans un mushaf imprimé, chaque ligne
-  // remplit la largeur par la taille des lettres plutôt que par de grands blancs entre les mots
-  const [nat, setNat] = useState<Record<string, number>>({});
-  const dispo = largeur - 24;
-  return (
-    <Contenant defile={!!hLigne} largeur={largeur} style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: hLigne ? 0 : marge }}>
-      {lignes.map((l, k) => {
-        if (l.length === 1 && l[0] < 0) {
-          const s = SOURATES[-l[0] - 1];
-          return (
-            <View key={k} style={{ height: h, justifyContent: 'center', alignItems: 'center' }}>
-              <BandeauSourate n={s.n} nom={s.ar} versets={s.versets} hauteur={Math.max(h - 8, Math.round(fs * 1.7))} />
-            </View>
-          );
-        }
-        if (l.length === 1) {
-          return <View key={k} style={{ height: h, justifyContent: 'center' }}><Text style={[st, { textAlign: 'center' }]}>{BASMALA}</Text></View>;
-        }
-        const [a, b] = l;
-        const cle = `${police}:${fs}:${k}`, w0 = nat[cle];
-        // taille de cette ligne : un blanc d'un quart de lettre entre les mots, le reste comblé en grossissant un peu
-        // le texte (18 % au plus) ; une ligne trop longue est réduite au lieu de déborder
-        let nMots = b - a;   // mots et numéros de versets de la ligne
-        for (let g = a; g < b; g++) if (mushaf.mots[g].mot.k === mushaf.mots[g].mot.verset.t.length - 1) nMots++;
-        const f = w0 && !centre ? Math.min(fs * 1.18, fs * (dispo - fs * 0.25 * (nMots - 1)) / w0) : fs;
-        const bd = bordsTexte(f, ANDROID), sl = [f !== fs ? { fontSize: f } : null, bd.style];
-        const items: React.ReactElement[] = [];
-        for (let g = a; g < b; g++) {
-          const m = mushaf.mots[g];
-          const sm = styleMot(g), t = versQPC(m.mot.verset.t[m.mot.k]) + waqf(m.mot.verset.s, m.mot.verset.v, m.mot.k);
-          // un mot déjà coloré par la récitation (lu, faute, conseil, caché) garde sa couleur ; sinon les couleurs du tajwid
-          const parts = tajwid && !(sm && sm.color) ? colorer(m.mot.verset, m.mot.k, t) : null;
-          items.push(<Text key={g} suppressHighlighting onPress={() => onMot(g)} onLongPress={() => onVerset?.(g)} style={[st, sl, sm]}>
-            {bd.avant}{parts && parts.length > 1 ? parts.map((x, i) => x.c ? <Text key={i} style={{ color: TEINTES[x.c] }}>{x.t}</Text> : x.t) : t}{bd.apres}</Text>);
-          if (m.mot.k === m.mot.verset.t.length - 1) {
-            items.push(<Text key={`v${g}`} onPress={() => onVerset?.(g)} style={[st, sl, { color: marque?.(g) ? orTexte() : C.cobalt }]}>{bd.avant + '۝' + chiffresArabes(m.v) + bd.apres}</Text>);
-          }
-        }
-        if (!w0 && !centre) {
-          // premier passage : mots collés, pour mesurer la ligne
-          return (
-            <View key={k} style={{ height: h, justifyContent: 'center', alignItems: 'flex-end', opacity: 0 }}>
-              <View style={{ flexDirection: 'row-reverse', alignItems: 'center' }}
-                onLayout={(e) => { const w = e.nativeEvent.layout.width; setNat((o) => (o[cle] ? o : { ...o, [cle]: w })); }}>
-                {items}
-              </View>
-            </View>
-          );
-        }
-        return (
-          <View key={k} style={{ height: h, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: centre ? 'center' : 'space-between', gap: centre ? fs * 0.3 : 0 }}>
-            {items}
-          </View>
-        );
-      })}
-      {!hLigne && <Text style={{ fontFamily: P.demi, fontSize: 12, color: C.pale, textAlign: 'center', marginTop: 6 }}>{n}</Text>}
-    </Contenant>
-  );
-});
-
-/** page dessinée avec la police de cette page : chaque ligne remplit la largeur comme dans le mushaf imprimé.
- *  Sans tajwid, QCF V2 (noir) ; avec tajwid, QCF V4 (mêmes glyphes, couleurs du tajwid dessinées dans la police). */
-const PageQCF = memo(function PageQCF(props: PropsPage) {
-  const { n, largeur, fs, hauteur, styleMot, onMot, onVerset, marque, marge, tajwid, onDefiler, paysage, hLigne } = props;
-  const lignes = LIVRE2[n - 1];
-  const centre = n <= 2;
-  const { famille, url } = policePage(n, tajwid);
-  const [charge, setCharge] = useState<string | null>(() => (Font.isLoaded(famille) ? famille : null));
+/** une page du mushaf, Hafs (police de cette page : QCF V2 en noir, V4 avec les couleurs du tajwid dessinées dedans) ou Warsh
+ *  (police UthmanicWarsh du Complexe). Chaque ligne est un seul texte : un mot dans sa propre boîte y serait rogné. */
+const PageMushaf = memo(function PageMushaf({ n, riwaya, mushaf, largeur, hauteur, zoom, styleMot, onMot, onVerset, marque, marge, tajwid, uni, onDefiler, paysage, defile, suivi, visee }: {
+  n: number; riwaya: 'hafs' | 'warsh'; mushaf: Mushaf; largeur: number; hauteur: number; zoom: number; styleMot: Props['styleMot']; onMot: Props['onMot']; onVerset?: Props['onVerset']; marque?: Props['marque'];
+  marge: number; version: unknown; tajwid: boolean; uni: boolean; onDefiler?: () => void; paysage: boolean; defile: boolean; suivi: number | null; visee: { g: number; n: number } | null;
+}) {
+  const hafs = riwaya === 'hafs';
+  const { famille, url } = hafs ? policePage(n, tajwid, uni) : { famille: POLICE_WARSH, url: POLICES_TEXTE[POLICE_WARSH] };
+  const [charge, setCharge] = useState<string | null>(null);
   const pret = charge === famille || Font.isLoaded(famille);
   const [echec, setEchec] = useState<string | null>(null);   // hors ligne et police jamais téléchargée
+  const essayer = () => { setEchec(null); return chargerPolice(famille, url).then(() => setCharge(famille), () => setEchec(famille)); };
   useEffect(() => {
     if (pret) return;
-    let vivant = true;
     // une page seulement traversée (défilement rapide) ne télécharge pas sa police
-    const t = setTimeout(() => chargerPolice(famille, url).then(() => { if (vivant) setCharge(famille); }).catch(() => { if (vivant) setEchec(famille); }), 200);
-    return () => { vivant = false; clearTimeout(t); };
+    const t = setTimeout(essayer, 200);
+    return () => clearTimeout(t);
   }, [famille]);
-  /** dernier mot avant le numéro de verset i de la ligne k (le numéro peut ouvrir une ligne) */
-  const avantNumero = (k: number, i: number) => {
-    for (let l = k; l >= 0; l--) {
-      if (!Array.isArray(lignes[l][0])) return -1;
-      const m = lignes[l] as [number, string][];
-      for (let j = l === k ? i - 1 : m.length - 1; j >= 0; j--) if (m[j][0] >= 0) return m[j][0];
-    }
-    return -1;
+
+  const [serree, aise, grande] = LIGNE[riwaya];
+  const dispo = largeur - 2 * COTE;
+  // les 15 lignes tiennent dans la hauteur si cela ne coûte pas plus d'un dixième de la taille ; sur un écran court, la page défile
+  const pleine = tailleLivre(reglage(n, riwaya, tajwid, dispo, 1));
+  const plafond = defile || paysage || zoom > 1 || !hauteur || (hauteur - 30) / (15 * serree) < pleine * 0.9 ? undefined : (hauteur - 30) / (15 * serree);
+  const { lignes, base } = useMemo(() => {
+    const o = reglage(n, riwaya, tajwid, dispo, zoom, plafond);
+    return { lignes: composer(source(n, riwaya, tajwid, mushaf), o), base: tailleLivre(o) };
+  }, [n, riwaya, tajwid, mushaf, dispo, zoom, plafond]);
+  // les 15 lignes remplissent la hauteur, comme une page de mushaf ; agrandie ou couchée, la page défile
+  const h = defile ? Math.round(base * aise) : paysage || zoom > 1 ? Math.round(base * grande) : Math.max(Math.round(base * serree), Math.floor((hauteur - 30) / Math.max(15, lignes.length)));
+  const haut = paysage && !defile ? 70 : 4;
+
+  // page plus haute que l'écran : elle suit la voix, et s'ouvre sur le verset demandé
+  const defilement = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const suivie = suivi == null ? -1 : ligneDe(lignes, suivi);
+  useEffect(() => {
+    if (!defile && suivie >= 0) defilement.current?.scrollTo({ y: Math.max(0, haut + suivie * h - hauteur * 0.28), animated: true });
+  }, [suivie, h]);
+  useEffect(() => {
+    const k = visee && !defile ? ligneDe(lignes, visee.g) : -1;
+    if (k < 0) return;
+    const t = setTimeout(() => defilement.current?.scrollTo({ y: k < 3 ? 0 : haut + k * h - hauteur * 0.2, animated: false }), 60);
+    return () => clearTimeout(t);
+  }, [visee?.n, pret]);
+
+  // hors ligne, sans la police de la page : les mêmes lignes, écrites avec la police Hafs du texte. Elle est plus large par endroits :
+  // à 0,84 de la taille, 99 lignes sur 100 tiennent (mesuré sur tout le mushaf), et la taille reste la même partout
+  const secours = !pret && echec === famille && hafs, k84 = secours ? 0.84 : 1, ecrite = secours ? policePrete(POLICE_LIVRE) : famille;
+  if (!pret && !secours) {
+    return (
+      <View style={{ width: largeur, height: defile ? lignes.length * h : undefined, flex: defile ? undefined : 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
+        {echec === famille && (
+          <>
+            <Text style={{ fontFamily: P.normal, fontSize: 15, lineHeight: 22, color: C.doux, textAlign: 'center' }}>La police Warsh du Complexe du roi Fahd n’a pas pu être téléchargée.</Text>
+            <Pressable onPress={essayer} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 12, borderRadius: 22, backgroundColor: C.fondDoux }}>
+              <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Réessayer</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+    );
+  }
+  const mot = (g: number) => {
+    const m = mushaf.mots[g], v = m.mot.verset, k = m.mot.k, sm = styleMot(g);
+    const t = (hafs ? versQPC(v.t[k]) : v.t[k]) + waqf(v.s, v.v, k, riwaya);
+    // un mot déjà coloré par la récitation (lu, faute, conseil, caché) garde sa couleur ; sinon les couleurs du tajwid
+    const parts = tajwid && !uni && !(sm && sm.color) ? colorer(v, k, t) : null;
+    const corps = parts && parts.length > 1 ? morceaux(parts).map((x, i) => (x.c ? <Text key={i} style={{ color: TEINTES[x.c] }}>{ecrireMot(riwaya, x.t)}</Text> : <React.Fragment key={i}>{ecrireMot(riwaya, x.t)}</React.Fragment>)) : ecrireMot(riwaya, t);
+    // les signes de la marge, en or ; ceux d'un mot caché se cachent avec lui
+    const rub = rubAvant(riwaya, v.s, v.v, k), sajda = sajdaApres(riwaya, v.s, v.v, k === v.t.length - 1), or = sm?.color === CACHE ? undefined : { color: orTexte() };
+    return rub || sajda ? <>{rub && <Text style={or}>{'\u06DE'}{blanc(ESPACE_RUB * base * k84)}</Text>}{corps}{sajda && <Text style={or}>{blanc(ESPACE_RUB * base * k84)}{'\u06E9'}</Text>}</> : corps;
   };
-  // largeur naturelle de chaque ligne à la taille fs, puis une seule taille pour toute la page : la ligne la plus
-  // longue remplit la largeur, les autres sont justifiées par de petits blancs, comme sur le papier
-  const [nat, setNat] = useState<Record<string, number>>({});
-  const dispo = largeur - 24;
-  const mesurees = lignes.map((l, k) => (Array.isArray(l[0]) ? nat[`${famille}:${fs}:${k}`] : 0));
-  const tout = pret && mesurees.every((w) => w !== undefined);
-  const maxi = Math.max(1, ...mesurees.map((w) => w ?? 0));
-  // défilement : hauteur de ligne fixe, le texte n'y grandit pas au-delà
-  const f0 = tout && !centre ? Math.floor(fs * (dispo * 0.985) / maxi * 10) / 10 : fs;
-  const f = hLigne ? Math.min(f0, Math.floor(hLigne / 1.62 * 10) / 10) : f0;
-  const h = hLigne ?? (paysage ? Math.round(f * 1.75) : Math.max(Math.round(f * 1.62), Math.floor((hauteur - 30) / 15)));
+  /** un glyphe des polices de page ; « ۞ mot » : l'espace n'existe pas dans ces polices, on le pose */
+  const glyphe = (c: string, f: number) => { const i = c.indexOf(' '); return i < 0 ? c : <>{c.slice(0, i)}{blanc(ESPACE_RUB * f)}{c.slice(i + 1)}</>; };
   // marge haute et basse, rendue aussitôt : sans elle, iOS coupe les signes les plus hauts et les queues les plus basses
-  const deb = Math.ceil(f * DEPASSE.qcf);
-  const st = { fontFamily: famille, fontSize: f } as TextStyle;
-  // police de la page introuvable (hors ligne, serveur muet) : la page est écrite avec la police Hafs du Complexe
-  if (!pret && echec === famille) return <Page {...props} />;
-  if (!pret) return <View style={{ width: largeur }} />;
+  const deb = Math.ceil(base * DEPASSE.qcf);
+  // le texte se mesure dans une boîte plus haute que la ligne, rendue aussitôt elle aussi : mesuré dans la ligne elle-même, il était
+  // coupé en bas dès que les lignes se serraient (Android, écran de 360 × 640 : plus de points sous les lettres)
+  const hBoite = Math.max(h, Math.ceil(base * 2.6)), boite = { height: hBoite, marginVertical: (h - hBoite) / 2, justifyContent: 'center' } as const;
   return (
-    <Contenant defile={!!hLigne} largeur={largeur} onDefiler={onDefiler} style={{ paddingHorizontal: 12, paddingTop: paysage && !hLigne ? 70 : 4, paddingBottom: hLigne ? 0 : paysage ? 100 : marge }}>
-      {lignes.map((l, k) => {
-        if (!Array.isArray(l[0])) {
-          const x = l[0] as number;
-          if (x < 0) {
-            const so = SOURATES[-x - 1];
-            return (
-              <View key={k} style={{ height: h, justifyContent: 'center', alignItems: 'center' }}>
-                <BandeauSourate n={so.n} nom={so.ar} versets={so.versets} hauteur={Math.max(h - 8, Math.round(fs * 1.7))} />
-              </View>
-            );
-          }
-          return <View key={k} style={{ height: h, justifyContent: 'center' }}><Text style={{ fontFamily: policePrete(POLICE_LIVRE), fontSize: fs, color: C.texte, textAlign: 'center' }}>{BASMALA}</Text></View>;
-        }
-        const mots = l as [number, string][];
-        const cle = `${famille}:${fs}:${k}`;
-        if (!tout && !centre) {   // premier passage : mots collés, pour mesurer la ligne
+    <Contenant ref={defilement} defile={defile} largeur={largeur} onDefiler={onDefiler} style={{ paddingTop: haut, paddingBottom: defile ? 0 : paysage ? 100 : marge }}>
+      {lignes.map((l: LigneLivre, k) => {
+        if ('s' in l) {
+          const so = SOURATES[l.s - 1];
           return (
-            <View key={k} style={{ height: Math.round(fs * 1.62), justifyContent: 'center', alignItems: 'flex-end', opacity: 0 }}>
-              <View style={{ flexDirection: 'row-reverse', alignItems: 'center' }}
-                onLayout={(e) => { const w = e.nativeEvent.layout.width; setNat((o) => (o[cle] ? o : { ...o, [cle]: w })); }}>
-                {mots.map(([, c], i) => <Text key={i} style={st}>{i ? blanc(fs) : null}{c}</Text>)}
+            <View key={k} style={{ height: h, justifyContent: 'center', alignItems: 'center', paddingHorizontal: COTE, paddingTop: k ? 5 : 0 }}>
+              <BandeauSourate n={so.n} nom={so.ar} versets={hafs ? so.versets : NB_VERSETS_WARSH[so.n - 1]} hauteur={Math.min(h - (k ? 9 : 4), 64)} />
+            </View>
+          );
+        }
+        if (!('mots' in l)) {
+          return (
+            <View key={k} style={{ height: h, justifyContent: 'center' }}>
+              <View pointerEvents="box-none" style={boite}>
+              <Text allowFontScaling={false} style={{ fontFamily: hafs ? policePrete(POLICE_LIVRE) : POLICE_WARSH, fontSize: Math.min(base, 40), color: C.texte, textAlign: 'center' }} numberOfLines={1}>{hafs ? BASMALA : ecrireWarsh(BASMALA_WARSH)}</Text>
               </View>
             </View>
           );
         }
-        // la ligne entière est un seul texte, large comme la page : un mot dans sa propre boîte y serait rogné (jusqu'à 1,8
-        // cadratin pour ٱلرَّحۡمَٰنِ, dessiné pour passer sous le mot suivant). Elle remplit la largeur par la taille des lettres,
-        // à quelques pour cent près, et non par des blancs.
-        const w = mesurees[k]! * f / fs, plein = dispo * 0.985;
-        const fk = centre || w < plein * 0.8 ? f : Math.floor(Math.min(f * 1.08, f * plein / w) * 20) / 20;
+        const styles = l.mots.map((m) => (m.g >= 0 ? styleMot(m.g) : null));
         return (
-          <View key={k} style={{ height: h, justifyContent: 'center', marginHorizontal: -12 }}>
-            <Text style={{ fontFamily: famille, fontSize: fk, color: C.texte, textAlign: 'center', paddingVertical: deb, marginVertical: -deb }}>
-              {mots.map(([g, c], i) => {
-                const fin = g >= 0 ? g : avantNumero(k, i), esp = i ? blanc(fk) : null;
-                return g >= 0
-                  ? <Text key={i} suppressHighlighting onPress={() => onMot(g)} onLongPress={() => onVerset?.(g)} style={styleMot(g)}>{esp}{c}</Text>
-                  : <Text key={i} onPress={() => { if (fin >= 0) onVerset?.(fin); }} style={{ color: fin >= 0 && marque?.(fin) ? orTexte() : C.cobalt }}>{esp}{c}</Text>;
+          <View key={k} style={{ height: h, justifyContent: 'center' }}>
+            {/* texte caché (par cœur) : la ligne vide du mushaf, comme un cahier */}
+            {styles.some((x) => x?.color === CACHE) && <View style={{ position: 'absolute', left: COTE, right: COTE, bottom: Math.round(h * 0.16), height: 1, backgroundColor: C.trait }} />}
+            <View pointerEvents="box-none" style={boite}>
+            <Text allowFontScaling={false} {...(secours ? { numberOfLines: 1, adjustsFontSizeToFit: true } : null)} style={{ fontFamily: ecrite, fontSize: l.f * k84, color: C.texte, textAlign: l.centre ? 'center' : 'right', paddingRight: l.centre ? 0 : COTE, paddingVertical: deb, marginVertical: -deb }}>
+              {l.mots.map((m, i) => {
+                const esp = i ? blanc(secours ? 0.2 * l.f * k84 : l.blanc) : null;
+                if (m.g >= 0) return <Text key={i} suppressHighlighting onPress={() => onMot(m.g)} onLongPress={() => onVerset?.(m.g)} style={styles[i]}>{esp}{hafs && !secours ? glyphe(m.c, l.f) : mot(m.g)}</Text>;
+                const fin = -1 - m.g;
+                return <Text key={i} onPress={() => { if (fin >= 0) onVerset?.(fin); }} style={{ color: fin >= 0 && marque?.(fin) ? orTexte() : C.cobalt }}>{esp}{hafs && !secours ? m.c : ecrire(riwaya, '\u06DD' + chiffresArabes(mushaf.mots[fin].v))}</Text>;
               })}
             </Text>
+            </View>
           </View>
         );
       })}
-      {!hLigne && <Text style={{ fontFamily: P.demi, fontSize: 12, color: C.pale, textAlign: 'center', marginTop: 6 }}>{n}</Text>}
+      {!defile && <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.doux, textAlign: 'center', marginTop: 6 }}>{n}</Text>}
     </Contenant>
   );
 });
 
+/** couleur d'un mot caché : rien du tout (un gris pâle se lisait encore, vu le 01.01.2027). Sur Android, React Native prend une couleur
+ *  tout à fait transparente pour une absence de couleur, et le mot revenait en noir : on garde une opacité de 1 sur 255 */
+export const CACHE = ANDROID ? '#80808001' : 'transparent';
+
 /** une page : défile seule en hauteur quand on tourne les pages ; posée telle quelle dans la liste qui défile */
-function Contenant({ defile, largeur, style, onDefiler, children }: { defile: boolean; largeur: number; style: object; onDefiler?: () => void; children: React.ReactNode }) {
+function Contenant({ ref, defile, largeur, style, onDefiler, children }: { ref?: React.Ref<React.ComponentRef<typeof ScrollView>>; defile: boolean; largeur: number; style: object; onDefiler?: () => void; children: React.ReactNode }) {
   if (defile) return <View style={[{ width: largeur }, style]}>{children}</View>;
   return (
-    <ScrollView style={{ width: largeur }} onScrollBeginDrag={onDefiler} contentContainerStyle={style} showsVerticalScrollIndicator={false}>
+    <ScrollView ref={ref} style={{ width: largeur }} onScrollBeginDrag={onDefiler} contentContainerStyle={style} showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
   );
 }
-
-/** page du mushaf Warsh avec la police UthmanicWarsh du Complexe : comme sur le papier, une seule taille de texte par
- *  page (la ligne la plus longue remplit la largeur) et les lignes pleines justifiées. Le texte est celui de l'app,
- *  avec les signes de pause Warsh ; numéros de versets Warsh. */
-const PageWarsh = memo(function PageWarsh({ n, mushaf, largeur, fs, hauteur, styleMot, onMot, onVerset, marque, marge, tajwid, onDefiler, paysage, hLigne }: PropsPage) {
-  const lignes = LIVRE_WARSH[n - 1];
-  const centre = n <= 2;
-  const [pret, setPret] = useState(() => Font.isLoaded(POLICE_WARSH));
-  const [echec, setEchec] = useState(false);
-  const essayer = () => {
-    setEchec(false);
-    chargerPolice(POLICE_WARSH, POLICES_TEXTE[POLICE_WARSH]).then(() => setPret(true), () => setEchec(true));
-  };
-  useEffect(() => { if (!pret) essayer(); }, []);
-  const [nat, setNat] = useState<Record<string, number>>({});
-  const dispo = largeur - 24;
-  const mesurees = lignes.map((l, k) => (l.length === 2 ? nat[`${fs}:${k}`] : 0));
-  const tout = pret && mesurees.every((w) => w !== undefined);
-  // la ligne la plus longue garde un blanc de 0,2 cadratin entre ses mots : sans lui, ils se touchent (4:1)
-  const cadratins = Math.max(1, ...lignes.map((l, k) => {
-    if (l.length !== 2 || !mesurees[k]) return 0;
-    let blancs = l[1] - l[0] - 1;   // entre les mots et les numéros de versets
-    for (let g = l[0]; g < l[1]; g++) if (mushaf.mots[g].mot.k === mushaf.mots[g].mot.verset.t.length - 1) blancs++;
-    return mesurees[k]! / fs + 0.2 * blancs;
-  }));
-  const f0 = tout && !centre ? Math.floor(dispo / cadratins * 10) / 10 : fs;
-  // les 15 lignes tiennent dans la hauteur (page tournée, à la verticale) ou dans la hauteur fixe du défilement
-  const parHauteur = hLigne ? hLigne / 1.7 : hauteur && !paysage ? (hauteur - 30) / (15 * 1.7) : 1e9;
-  const f = Math.min(f0, fs * 1.25, Math.floor(parHauteur * 10) / 10);
-  const h = hLigne ?? (paysage ? Math.round(f * 1.85) : Math.max(Math.round(f * 1.7), Math.floor((hauteur - 30) / 15)));
-  // la police déborde un peu de la chasse des lettres en fin de mot (voir bords.ts)
-  const bd = bordsTexte(f, ANDROID);
-  const st = { fontFamily: POLICE_WARSH, fontSize: f, color: C.texte, ...bd.style } as TextStyle;
-  if (!pret) {
-    return (
-      <View style={{ width: largeur, height: hLigne ? 15 * hLigne : undefined, flex: hLigne ? undefined : 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
-        {echec ? (
-          <>
-            <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux, textAlign: 'center' }}>La police Warsh du Complexe du roi Fahd n’a pas pu être téléchargée.</Text>
-            <Pressable onPress={essayer} accessibilityRole="button" style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: C.fondDoux }}>
-              <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.cobalt }}>Réessayer</Text>
-            </Pressable>
-          </>
-        ) : null}
-      </View>
-    );
-  }
-  return (
-    <Contenant defile={!!hLigne} largeur={largeur} onDefiler={onDefiler} style={{ paddingHorizontal: 12, paddingTop: paysage && !hLigne ? 70 : 4, paddingBottom: hLigne ? 0 : paysage ? 100 : marge }}>
-      {lignes.map((l, k) => {
-        if (l.length === 1) {
-          if (l[0] < 0) {
-            const so = SOURATES[-l[0] - 1];
-            return (
-              <View key={k} style={{ height: h, justifyContent: 'center', alignItems: 'center' }}>
-                <BandeauSourate n={so.n} nom={so.ar} versets={NB_VERSETS_WARSH[so.n - 1]} hauteur={Math.max(h - 8, Math.round(fs * 1.7))} />
-              </View>
-            );
-          }
-          return (
-            <View key={k} style={{ height: h, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: POLICE_WARSH, fontSize: fs, color: C.texte, textAlign: 'center' }} numberOfLines={1}>{ecrireWarsh(BASMALA_WARSH)}</Text>
-            </View>
-          );
-        }
-        const [a, b] = l;
-        const items: React.ReactElement[] = [];
-        for (let g = a; g < b; g++) {
-          const m = mushaf.mots[g];
-          const vs = m.mot.verset;
-          const sm = styleMot(g), t = vs.t[m.mot.k] + waqf(vs.s, vs.v, m.mot.k, 'warsh');
-          const parts = tajwid && !(sm && sm.color) ? colorer(vs, m.mot.k, t) : null;
-          items.push(<Text key={g} suppressHighlighting onPress={() => onMot(g)} onLongPress={() => onVerset?.(g)} style={[st, sm]}>
-            {bd.avant}{parts && parts.length > 1 ? parts.map((x, i) => x.c ? <Text key={i} style={{ color: TEINTES[x.c] }}>{ecrireMot('warsh', x.t)}</Text> : <React.Fragment key={i}>{ecrireMot('warsh', x.t)}</React.Fragment>) : ecrireMot('warsh', t)}{bd.apres}</Text>);
-          if (m.mot.k === vs.t.length - 1) items.push(<Text key={`v${g}`} onPress={() => onVerset?.(g)} style={[st, { color: marque?.(g) ? orTexte() : C.cobalt }]}>{bd.avant + ecrireWarsh('\u06DD' + chiffresArabes(m.v)) + bd.apres}</Text>);
-        }
-        const cle = `${fs}:${k}`;
-        if (!tout && !centre) {
-          // premier passage : mots collés, pour mesurer la ligne
-          return (
-            <View key={k} style={{ height: Math.round(fs * 1.7), justifyContent: 'center', alignItems: 'flex-end', opacity: 0 }}>
-              <View style={{ flexDirection: 'row-reverse', alignItems: 'center' }}
-                onLayout={(e) => { const w = e.nativeEvent.layout.width; setNat((o) => (o[cle] ? o : { ...o, [cle]: w })); }}>
-                {items}
-              </View>
-            </View>
-          );
-        }
-        // ligne courte (fin de sourate seulement : une cartouche suit, ici ou en haut de la page d'après) : mots serrés à
-        // droite, sans grands blancs ; toutes les autres vont jusqu'au bord
-        const suivante = lignes[k + 1] ?? LIVRE_WARSH[n]?.[0];
-        const courte = !centre && (!suivante || suivante.length === 1) && mesurees[k]! * (f / fs) < dispo * 0.8;
-        return (
-          <View key={k} style={{ height: h, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: centre ? 'center' : courte ? 'flex-start' : 'space-between', gap: centre || courte ? f * 0.3 : 0 }}>
-            {items}
-          </View>
-        );
-      })}
-      {!hLigne && <Text style={{ fontFamily: P.demi, fontSize: 12, color: C.pale, textAlign: 'center', marginTop: 6 }}>{n}</Text>}
-    </Contenant>
-  );
-});

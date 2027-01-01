@@ -51,21 +51,21 @@ export default function Memoriser() {
     );
   };
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }} edges={['top', 'left', 'right']}>
       <EnTete titre="Mémoriser" ar="طُرُق الحِفْظ" onFermer={() => fermerEcran()} />
-      <Choix<Onglet> role="tab" style={{ paddingHorizontal: 20, paddingTop: 8 }} valeur={onglet} onChoisir={setOnglet}
+      <Choix<Onglet> role="tab" style={{ paddingHorizontal: 14, paddingTop: 12 }} valeur={onglet} onChoisir={setOnglet}
         choix={[{ v: 'sourate', t: 'La sourate' }, { v: 'methodes', t: 'Méthodes' }, ...(onglet === 'lettres' ? [{ v: 'lettres' as const, t: 'Premières lettres' }] : [])]} />
       {onglet !== 'methodes' && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginTop: 6, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.trait }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 14, marginTop: 10, paddingVertical: 8, borderRadius: 26, backgroundColor: C.panneau }}>
           {fleche(-1)}
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={{ fontFamily: P.gras, fontSize: 17, color: C.encre }}>{s}. {SOURATES[s - 1].nom}</Text>
-            {plan && <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux }}>{plan.n} versets</Text>}
+            {plan && <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>{plan.n} versets</Text>}
           </View>
           {fleche(1)}
         </View>
       )}
-      <ScrollView ref={liste} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}>
+      <ScrollView ref={liste} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 60 }}>
         {onglet === 'methodes' ? <MemoMethodes essayer={essayer} />
           : erreur ? <Text style={{ fontFamily: P.normal, fontSize: 15, color: C.doux, paddingTop: 24 }}>Le texte n’a pas pu être ouvert. Ferme cet écran et réessaie.</Text>
           : !coran || !plan ? <ActivityIndicator color={C.cobalt} style={{ marginTop: 40 }} />

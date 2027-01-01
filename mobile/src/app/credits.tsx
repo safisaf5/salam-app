@@ -1,5 +1,6 @@
 // À propos : ce que l'app fait des données, puis les crédits (src/donnees/credits.ts) et les licences des logiciels
 // (src/donnees/licences.json, écrit par scripts/credits.mjs).
+import { Panneau } from '../composants/Verre';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -21,37 +22,39 @@ export default function Credits() {
   const [licences, setLicences] = useState(false);
   const donnees = partie === 'donnees';
   return (
-    <View style={{ flex: 1, backgroundColor: C.fond }}>
-      <Bande haut={false} sur="Salam" titre={donnees ? 'Tes données' : 'Crédits'} onFermer={fermerEcran} />
-      <ScrollView contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingTop: 18, paddingBottom: 40 + insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: C.fondMenu }}>
+      <Bande haut={false} titre={donnees ? 'Tes données' : 'Crédits'} onFermer={fermerEcran} />
+      <ScrollView contentContainerStyle={{ paddingLeft: 14 + insets.left, paddingRight: 14 + insets.right, paddingTop: 16, paddingBottom: 40 + insets.bottom }}>
         {donnees ? DONNEES.map((d, i) => (
           <View key={d.titre}>
             <TitrePartie style={i ? undefined : { paddingTop: 0 }}>{d.titre}</TitrePartie>
-            <Text style={texte()}>{d.texte}</Text>
+            <Panneau style={{ paddingVertical: 15 }}><Text style={texte()}>{d.texte}</Text></Panneau>
           </View>
         )) : (
           <>
+            <Panneau style={{ paddingVertical: 16 }}>
             <Text style={texte()}>{AVIS}</Text>
             <Text style={[texte(), { writingDirection: 'rtl', textAlign: 'right', marginVertical: 12 }]}>{AVIS_AR}</Text>
             <Text style={texte()}>{GRATUIT}</Text>
+            </Panneau>
             {CREDITS.map((p) => (
               <View key={p.titre}>
                 <TitrePartie>{p.titre}</TitrePartie>
                 {!!p.intro && <Text style={[texte(), { fontSize: 14, lineHeight: 20, color: C.doux, paddingBottom: 6 }]}>{p.intro}</Text>}
-                <View style={{ borderTopWidth: 1, borderTopColor: C.trait }}>
+                <Panneau>
                   {p.liste.map((c, i) => (
                     <LigneB key={c.nom} titre={c.nom} texte={`${c.texte}\n${c.licence}.`} derniere={i === p.liste.length - 1}
                       onPress={c.url ? () => { Linking.openURL(c.url!).catch(() => {}); } : undefined}
                       droite={c.url ? <Text style={{ fontFamily: P.gras, fontSize: 16, color: C.cobalt }}>{'\u2197\uFE0E'}</Text> : undefined} />
                   ))}
-                </View>
+                </Panneau>
               </View>
             ))}
             <TitrePartie>Logiciels libres</TitrePartie>
-            <View style={{ borderTopWidth: 1, borderTopColor: C.trait }}>
+            <Panneau>
               <LigneB titre="Voir la liste et les licences" texte="React Native, Expo et les autres bibliothèques de l’app." derniere onPress={() => setLicences(true)}
                 droite={<Text style={{ fontFamily: P.gras, fontSize: 16, color: C.cobalt }}>›</Text>} />
-            </View>
+            </Panneau>
           </>
         )}
       </ScrollView>
@@ -66,11 +69,11 @@ function ListeLicences({ onFermer }: { onFermer: () => void }) {
   const [lu, setLu] = useState<string | null>(null);
   return (
     <Modal visible animationType="slide" supportedOrientations={SENS} onRequestClose={() => (lu ? setLu(null) : onFermer())}>
-      <View style={{ flex: 1, backgroundColor: C.fond }}>
-        <Bande sur="Logiciels libres" titre={lu ?? 'Licences'} onFermer={() => (lu ? setLu(null) : onFermer())} />
+      <View style={{ flex: 1, backgroundColor: C.fondMenu }}>
+        <Bande titre={lu ?? 'Licences'} onFermer={() => (lu ? setLu(null) : onFermer())} />
         {lu ? (
           <ScrollView contentContainerStyle={{ paddingTop: 20, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingBottom: 40 + insets.bottom }}>
-            <Text selectable style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 19, color: C.texte }}>{l.textes[lu]}</Text>
+            <Text selectable style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 19, color: C.texte }}>{l.textes[lu]}</Text>
           </ScrollView>
         ) : (
           <FlatList data={l.paquets} keyExtractor={(x) => x.nom} contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingBottom: 40 + insets.bottom }}
@@ -78,7 +81,7 @@ function ListeLicences({ onFermer }: { onFermer: () => void }) {
               <Pressable onPress={() => setLu(item.licence)} accessibilityRole="button" accessibilityHint="Lire la licence"
                 style={({ pressed }) => ({ paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.trait, opacity: pressed ? 0.55 : 1 })}>
                 <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.encre }}>{item.nom}</Text>
-                <Text style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.doux }}>{item.licence}{item.droits ? `. ${item.droits}` : ''}</Text>
+                <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.doux }}>{item.licence}{item.droits ? `. ${item.droits}` : ''}</Text>
               </Pressable>
             )} />
         )}

@@ -52,6 +52,16 @@ export interface Serie {
   faitsSemaine: number;
 }
 
+/** où en est la semaine, en une phrase. On ne demande jamais plus de jours qu'il n'en reste */
+export function phraseSemaine(s: Serie): string {
+  if (s.aRattraper) return 'Hier est passé sans récitation : deux séances aujourd’hui et ta série continue.';
+  const reste = OBJECTIF_SEMAINE - s.faitsSemaine, jours = (n: number) => `${n} jour${n > 1 ? 's' : ''}`;
+  if (reste <= 0) return `Objectif atteint : ${s.faitsSemaine} jours sur 7.`;
+  const passes = s.semaine.filter((j) => !j.futur), possibles = s.semaine.length - passes.length + (passes.length && !passes[passes.length - 1].actif ? 1 : 0);
+  if (reste <= possibles) return `Encore ${jours(reste)} pour l’objectif de ${OBJECTIF_SEMAINE}.`;
+  return possibles ? `Il reste ${jours(possibles)} cette semaine. L’objectif de ${OBJECTIF_SEMAINE} repart lundi.` : `L’objectif de ${OBJECTIF_SEMAINE} jours repart demain.`;
+}
+
 export function serie(j: Journal = journal, maintenant = Date.now()): Serie {
   const aujourdhui = cleJour(maintenant);
   const cles = Object.keys(j).filter((k) => jourActif(j[k])).sort();

@@ -14,7 +14,7 @@ export const CREDITS: PartieCredits[] = [
     titre: 'Texte du Coran',
     liste: [
       { nom: 'Tanzil Project', texte: 'Texte uthmani de Hafs, signes de pause, découpage en juz et en hizb. Texte vérifié, repris sans changement. Copyright © Tanzil Project.', licence: 'Creative Commons BY 3.0, texte non modifiable', url: 'https://tanzil.net' },
-      { nom: 'Quran.ws', texte: 'Texte de Warsh, d’après le mushaf du Complexe du roi Fahd. Les signes de pause affichés sont ceux de Hafs, reportés mot à mot.', licence: 'Creative Commons BY 4.0', url: 'https://github.com/quran-ws/quran-text' },
+      { nom: 'Quran.ws', texte: 'Texte de Warsh, d’après le mushaf du Complexe du roi Fahd. Les signes de pause sont ceux du mushaf Warsh du Complexe, selon les arrêts d’al-Habti.', licence: 'Creative Commons BY 4.0', url: 'https://github.com/quran-ws/quran-text' },
       { nom: 'Complexe du roi Fahd pour l’impression du Coran', texte: 'Pages des mushafs de Hafs et de Warsh : quel mot se trouve sur quelle page et sur quelle ligne.', licence: 'Usage gratuit autorisé dans les logiciels', url: 'https://qurancomplex.gov.sa' },
       { nom: 'Muhammad Hamidullah', texte: 'Traduction française du sens des versets, copie de Tanzil. En Warsh, les mêmes phrases sont rangées selon la numérotation de cette lecture.', licence: 'Usage non commercial', url: 'https://tanzil.net/trans/' },
     ],
@@ -22,19 +22,20 @@ export const CREDITS: PartieCredits[] = [
   {
     titre: 'Polices',
     liste: [
-      { nom: 'KFGQPC Hafs et Warsh', texte: 'Complexe du roi Fahd. Téléchargées au premier lancement, sans modification.', licence: 'Usage, copie et distribution gratuits ; vente et modification interdites', url: 'https://fonts.qurancomplex.gov.sa' },
-      { nom: 'QCF V2 et V4', texte: 'Une police par page du mushaf, dessinées par le Complexe du roi Fahd et servies par Quran Foundation. Téléchargées à l’ouverture d’une page. Si le site du Complexe ne répond pas, la police Warsh vient d’une copie de Nuqayah sur GitHub.', licence: 'Conditions de Quran Foundation', url: 'https://quran.foundation' },
+      { nom: 'KFGQPC Hafs et Warsh', texte: 'Complexe du roi Fahd. Téléchargées au premier lancement, sans modification.', licence: 'Usage, copie et distribution gratuits ; vente et modification interdites', url: 'https://qurancomplex.gov.sa' },
+      { nom: 'QCF V2 et V4', texte: 'Une police par page du mushaf, dessinées par le Complexe du roi Fahd et servies par Quran Foundation. Téléchargées à l’ouverture d’une page. Si le site du Complexe ne répond pas, les polices Hafs et Warsh viennent d’une copie de Nuqayah sur GitHub. Pour les pages en couleurs, l’app change les couleurs sur le téléphone (un texte clair la nuit) ; le dessin des lettres ne change pas.', licence: 'Conditions de Quran Foundation', url: 'https://quran.foundation' },
       { nom: 'Amiri Quran', texte: 'Khaled Hosny et les auteurs du projet Amiri. Téléchargée depuis Google Fonts.', licence: 'SIL Open Font License 1.1', url: 'https://github.com/aliftype/amiri' },
       { nom: 'Hanken Grotesk', texte: 'Alfredo Marco Pradil et les auteurs du projet Hanken Grotesk. Police des menus, livrée avec l’app.', licence: 'SIL Open Font License 1.1', url: 'https://github.com/marcologous/hanken-grotesk' },
     ],
   },
   {
     titre: 'Récitations à écouter',
-    intro: 'Elles ne sont pas dans l’app : elles sont lues depuis ces sites quand tu touches « Écouter ».',
+    intro: 'Elles ne sont pas dans l’app : elles sont lues depuis ces sites quand tu touches « Écouter », ou gardées sur le téléphone si tu les télécharges dans Réglages › Hors ligne.',
     liste: [
-      { nom: 'Quran Foundation', texte: 'Voix en Hafs et minutage des mots : Al-Husary, As-Sudais, Ash-Shuraym, Al-Afasy, Al-Minshawy, Abdul-Basit, Ash-Shatri. Données fournies par Quran Foundation (quran.com).', licence: 'Conditions de Quran Foundation', url: 'https://quran.foundation' },
+      { nom: 'Quran Foundation', texte: 'Voix en Hafs et minutage des mots : Al-Husary, Yasser Ad-Dosari, As-Sudais, Ash-Shuraym, Al-Afasy, Al-Minshawy, Abdul-Basit Abdus-Samad, Ash-Shatri, Hani Ar-Rifai. Données fournies par Quran Foundation (quran.com) ; les sons d’Ad-Dosari et d’Al-Husary viennent de QuranicAudio.', licence: 'Conditions de Quran Foundation', url: 'https://quran.foundation' },
       { nom: 'quran-align', texte: 'Collin Fair, © 2016. Minutage des mots des voix en Hafs, avec des corrections de Quran Foundation.', licence: 'Creative Commons BY 4.0', url: 'https://github.com/cpfair/quran-align' },
-      { nom: 'EveryAyah', texte: 'Voix en Warsh : Abdul-Basit, Ad-Dosary, Al-Jazaery.', licence: 'Le site ne publie pas de conditions', url: 'https://everyayah.com' },
+      { nom: 'EveryAyah', texte: 'Voix en Hafs : Al-Juhany, Al-Muaiqly, Al-Ghamdi, Al-Ajmy, Al-Hudhaify, Muhammad Ayyub, Al-Qatami, Al-Budair, Al-Qasim, Ali Jaber, Fares Abbad, At-Tablawi. Voix en Warsh : Abdul-Basit, Ibrahim Ad-Dosary, Yassin Al-Jazaery.', licence: 'Le site ne publie pas de conditions', url: 'https://everyayah.com' },
+      { nom: 'mp3quran.net', texte: 'Plus de 180 voix avec le minutage des versets. En Hafs : Al-Luhaidan, Bandar Baleela, Badr At-Turki, Khalid Al-Jalil, Idris Abkar, Ath-Thubaity. En Warsh : Al-Husary, Omar Al-Kazabri, Laayoun El Kouchi, Rachid Belalia, Ahmad Deban. Et toutes celles de la liste « Autres récitateurs ».', licence: 'Tout usage permis par le site', url: 'https://www.mp3quran.net' },
     ],
   },
   {
@@ -57,7 +58,8 @@ export const CREDITS: PartieCredits[] = [
     liste: [
       { nom: 'Tafsir d’Ibn Kathir', texte: 'Tafsir al-Qur’an al-ʿAzim, d’Ismaʿil ibn Kathir (mort en 1373), dans le domaine public. Traduction nouvelle en français, faite depuis l’arabe et abrégée, versets compris.', licence: 'Libre d’usage, revente interdite', url: 'https://quran.com/fr/1:1/tafsirs/ar-tafsir-ibn-kathir' },
       { nom: 'Récits et leçons', texte: 'Écrits pour Salam. Les récits suivent le Coran et le commentaire d’Ibn Kathir ; une note signale ce qui vient d’avis ou de récits rapportés. Les sujets des leçons sont ceux des affiches d’Arabic101, avec d’autres textes.', licence: 'Libre d’usage, revente interdite', url: 'https://arabic101.org' },
-      { nom: 'Notes « À savoir »', texte: '404 notes courtes écrites pour Salam à partir de dix livres de recherche : contexte, lieux, mots, règles, versets qui se répondent. Chacune donne sa source.', licence: 'Libre d’usage, revente interdite' },
+      { nom: 'Notes « À savoir »', texte: '543 notes courtes écrites pour Salam à partir de dix livres de recherche et du tafsir d’Ibn Kathir : contexte, lieux, mots, règles, analyses, signes, passages voisins de la Bible. Chacune donne sa source.', licence: 'Libre d’usage, revente interdite' },
+      { nom: 'Bible de Louis Segond, 1910', texte: 'Traduction des passages cités dans les notes et dans « Les Écritures ».', licence: 'Domaine public' },
       { nom: 'Dessins des récits', texte: 'Images générées par ordinateur pour Salam : des animaux, des objets et des lieux, jamais de personnage.', licence: 'Libre d’usage, revente interdite' },
     ],
   },
@@ -65,10 +67,10 @@ export const CREDITS: PartieCredits[] = [
 
 /** ce que l'app fait des données : même contenu que PRIVACY.md */
 export const DONNEES: { titre: string; texte: string }[] = [
-  { titre: 'Ta voix', texte: 'Le micro ne sert que pendant une récitation ou un enregistrement que tu as lancé. Le son est analysé sur le téléphone, sans Internet. Les récitations, les fautes et l’historique restent dans l’app.' },
+  { titre: 'Ta voix', texte: 'Le micro ne sert que pendant une récitation ou un enregistrement que tu as lancé. Il se ferme quand tu quittes l’app ou verrouilles le téléphone, sauf sur iPhone si tu as allumé « Continuer écran verrouillé » dans les Réglages. Le son est analysé sur le téléphone, sans Internet. Les récitations, les fautes et l’historique restent dans l’app.' },
   { titre: 'Pas de compte, pas de mesure', texte: 'Salam ne demande ni nom ni adresse. Elle n’a ni publicité, ni outil de statistiques, ni serveur à elle.' },
-  { titre: 'Ce que l’app va chercher sur Internet', texte: 'Les polices du Coran, les pages du mushaf et les récitations que tu écoutes. Les sites qui les fournissent (Complexe du roi Fahd, Quran Foundation, QuranicAudio, Google Fonts, EveryAyah, GitHub, Hugging Face) voient alors l’adresse IP du téléphone, comme pour une page web. Ils ne reçoivent ni ta voix ni tes résultats.' },
+  { titre: 'Ce que l’app va chercher sur Internet', texte: 'Les polices du Coran, les pages du mushaf et les récitations que tu écoutes ou que tu télécharges. Les sites qui les fournissent (Complexe du roi Fahd, Quran Foundation, QuranicAudio, Google Fonts, EveryAyah, mp3quran.net, GitHub, Hugging Face) voient alors l’adresse IP du téléphone, comme pour une page web. Ils ne reçoivent ni ta voix ni tes résultats.' },
   { titre: 'Ce que tu envoies toi-même', texte: 'Un verset partagé, une sauvegarde ou tes retours sur les corrections ne partent que si tu les envoies, avec l’app et à la personne de ton choix.' },
-  { titre: 'Sauvegardes du téléphone', texte: 'Sur iPhone, les données de l’app font partie de ta sauvegarde iCloud ou d’ordinateur si tu en as activé une. Sur Android, Salam les exclut des sauvegardes automatiques.' },
-  { titre: 'Effacer', texte: 'Supprimer l’app efface tout. Tu peux aussi effacer une séance, tes retours ou un enregistrement dans les écrans correspondants.' },
+  { titre: 'Sauvegardes du téléphone', texte: 'Sur iPhone, les données de l’app font partie de ta sauvegarde iCloud ou d’ordinateur si tu en as activé une, sauf les voix téléchargées. Sur Android, Salam les exclut des sauvegardes automatiques.' },
+  { titre: 'Effacer', texte: 'Supprimer l’app efface tout. Tu peux aussi effacer une séance, tes retours, un enregistrement ou une voix téléchargée dans les écrans correspondants.' },
 ];

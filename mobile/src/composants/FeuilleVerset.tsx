@@ -1,25 +1,23 @@
 // Un verset : sa traduction, ce qu'il y a à savoir dessus, poser un signet, écrire une note, l'écouter, lire le tafsir. S'ouvre en touchant le numéro du verset,
 // ou par un appui long sur un de ses mots.
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppState, Keyboard, KeyboardAvoidingView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { C, P } from '../theme';
 import { marqueDe, marquer, useMarques } from '../lib/notes';
 import { pistesVerset, recitantDe } from '../donnees/recitants';
-import { jouerEnEntier } from '../lib/lecture';
+import { abandonner, annoncer, encoreVoulue, jouerEnEntier } from '../lib/lecture';
 import { useRecitant } from '../lib/preferences';
 import { traductionDe } from '../lib/traduction';
 import { notesDe } from '../donnees/complements';
 import { ASavoir } from './ASavoir';
 import { Signet } from './icones';
 import { LecteurFlottant } from './Lecteur';
-import { Filet, Intitule, Ligne, OR, SENS, TeteFeuille } from './Marge';
+import { Feuille, Intitule, Ligne, OR } from './Marge';
 
 const SOURATES: { nom: string }[] = require('../donnees/sourates.json');
 
 export function FeuilleVerset({ s, v, riwaya, onTafsir, onFermer }: { s: number; v: number; riwaya: 'hafs' | 'warsh'; onTafsir?: () => void; onFermer: () => void }) {
   useMarques();
-  const insets = useSafeAreaInsets();
   const m = marqueDe(riwaya, s, v);
   const recitant = recitantDe(useRecitant(), riwaya);
   const [note, setNote] = useState(m?.note ?? '');
@@ -44,35 +42,29 @@ export function FeuilleVerset({ s, v, riwaya, onTafsir, onFermer }: { s: number;
   useEffect(() => { const a = Keyboard.addListener('keyboardDidShow', versNote); return () => a.remove(); }, []);
   const ecouter = async () => {
     setErreur('');
+    const titre = `${recitant.nom} · ${s}:${v}`, n = annoncer(titre);
     try {
-      for (const u of await pistesVerset(recitant, s, v)) if (!(await jouerEnEntier(u, 0, null, 1, { titre: `${recitant.nom} · ${s}:${v}` }))) break;
-    } catch { setErreur('Pas de connexion : l’imam ne peut pas être écouté.'); }
+      const pistes = await pistesVerset(recitant, s, v);
+      if (!encoreVoulue(n)) return;
+      for (const p of pistes) if (!(await jouerEnEntier(p.url, p.debut, p.fin, 1, { titre }))) break;
+    } catch { abandonner(n); setErreur('Pas de connexion : l’imam ne peut pas être écouté.'); }
   };
   return (
-    <Modal visible transparent animationType="slide" supportedOrientations={SENS} onRequestClose={onFermer}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,33,61,0.28)' }}>
-        <Pressable style={{ flex: 1 }} onPress={onFermer} accessibilityRole="button" accessibilityLabel="Fermer" />
-        <View style={{ maxHeight: '86%', backgroundColor: C.fond, borderTopLeftRadius: 14, borderTopRightRadius: 14, paddingLeft: insets.left, paddingRight: insets.right }}>
-          <TeteFeuille sur="Verset" titre={`${SOURATES[s - 1].nom} ${s}:${v}`} onFermer={onFermer} />
-          {/* 2:282 remplit l'écran à lui seul : toute la feuille défile */}
-          <ScrollView ref={feuille} onLayout={siClavier} onContentSizeChange={siClavier} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 12, paddingBottom: 20 + insets.bottom }}>
+    <Feuille sur="Verset" titre={`${SOURATES[s - 1].nom} ${s}:${v}`} onFermer={onFermer} gap={0} refListe={feuille} auRedimensionnement={siClavier} clavier={(f) => <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{f}</KeyboardAvoidingView>}>
             {fr ? <Text style={{ fontFamily: P.normal, fontSize: 17, lineHeight: 26, color: C.encre }}>{fr}</Text>
               : <Text style={{ fontFamily: P.normal, fontStyle: 'italic', fontSize: 15, lineHeight: 22, color: C.doux }}>Traduction avec le verset suivant.</Text>}
-            {!!fr && <Text style={{ fontFamily: P.normal, fontSize: 12, color: C.doux, marginTop: 6 }}>Traduction de Muhammad Hamidullah</Text>}
+            {!!fr && <Text style={{ fontFamily: P.normal, fontSize: 13.5, color: C.doux, marginTop: 6 }}>Traduction de Muhammad Hamidullah</Text>}
             {savoir.length > 0 && <><Intitule>À savoir</Intitule><ASavoir notes={savoir} /></>}
-            <Filet style={{ marginTop: 12 }} />
+            <View style={{ height: 1, backgroundColor: C.trait, marginTop: 14 }} />
             <Ligne titre={m?.signet ? 'Retirer le signet' : 'Poser un signet'} onPress={() => marquer(riwaya, s, v, { signet: !m?.signet })}
               droite={<Signet taille={22} couleur={m?.signet ? OR : C.pale} plein={!!m?.signet} />} />
             <Ligne titre="Écouter le verset" texte={erreur || recitant.nom} onPress={ecouter} derniere={!onTafsir} />
             <LecteurFlottant enLigne />
             {onTafsir && <Ligne titre="Lire le tafsir" texte="Ibn Kathir" onPress={onTafsir} derniere />}
             <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.doux, marginTop: 14, marginBottom: 6 }}>Ma note</Text>
-            <TextInput underlineColorAndroid="transparent" value={note} onChangeText={setNote} multiline textAlignVertical="top" placeholder="Un sens, une règle, un mot qui accroche…" placeholderTextColor={C.pale}
+            <TextInput underlineColorAndroid="transparent" value={note} onChangeText={setNote} multiline textAlignVertical="top" placeholder="Un sens, une règle, un mot qui accroche…" placeholderTextColor={C.doux}
               accessibilityLabel="Ma note sur ce verset"
-              style={{ minHeight: 96, maxHeight: 220, borderWidth: 1.2, borderColor: C.trait, borderRadius: 8, padding: 12, fontFamily: P.normal, fontSize: 16, lineHeight: 23, color: C.texte }} />
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+              style={{ minHeight: 96, maxHeight: 220, borderWidth: 1, borderColor: C.trait, borderRadius: 18, backgroundColor: C.fond, padding: 12, fontFamily: P.normal, fontSize: 16, lineHeight: 23, color: C.texte }} />
+    </Feuille>
   );
 }

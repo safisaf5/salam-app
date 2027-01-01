@@ -47,8 +47,8 @@ let tour = 0;
 export async function jouerExemple(e: Exemple, titre: string) {
   const moi = ++tour, r = recitantDe(e.recitant, 'hafs');
   for (let v = e.v1; v <= e.v2; v++) {
-    const { url } = await versetAudio(r, e.s, v, 0);
-    if (moi !== tour || !(await jouerEnEntier(url, 0, null, 1, { titre: `${titre} · ${e.s}:${v}` }))) return;
+    const { url, debut, fin } = await versetAudio(r, e.s, v, 0);
+    if (moi !== tour || !(await jouerEnEntier(url, debut, fin, 1, { titre: `${titre} · ${e.s}:${v}` }))) return;
   }
 }
 export const arreterExemple = () => { tour++; arreterLecture(); };

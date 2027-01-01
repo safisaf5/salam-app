@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/salam_widget_page" />
+  <corners android:radius="@dimen/salam_widget_rayon" />
+</shape>

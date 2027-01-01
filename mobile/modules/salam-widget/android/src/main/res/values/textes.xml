@@ -1,0 +1,8 @@
+<resources>
+  <string name="salam_widget_revision">À réviser</string>
+  <string name="salam_widget_revision_texte">La sourate à réviser aujourd’hui, puis la suivante.</string>
+  <string name="salam_widget_verset">Verset du jour</string>
+  <string name="salam_widget_verset_texte">Un verset par jour, en arabe et en français.</string>
+  <string name="salam_widget_semaine">Ma semaine</string>
+  <string name="salam_widget_semaine_texte">Les jours où tu as récité cette semaine.</string>
+</resources>

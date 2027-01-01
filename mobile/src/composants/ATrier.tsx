@@ -45,7 +45,7 @@ export function ATrier({ liste, riwaya }: { liste: EnAttente[]; riwaya: string }
                   style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.encre }}>Verset {x.v}</Text>
-                    <Text style={{ fontFamily: P.normal, fontSize: 13, color: C.doux }}>{x.duree.toFixed(1).replace('.', ',')} s, {quand(x.quand)}{ancien ? ' · remplacera celui que tu as déjà' : ''}</Text>
+                    <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>{x.duree.toFixed(1).replace('.', ',')} s, {quand(x.quand)}{ancien ? ' · remplacera celui que tu as déjà' : ''}</Text>
                   </View>
                   <View style={{ width: 34, alignItems: 'center' }}><Losange plein={ok} taille={16} /></View>
                 </Pressable>

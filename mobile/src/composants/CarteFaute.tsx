@@ -26,10 +26,10 @@ export function CarteFaute({ faute, onOuvrir, onCorrige, onPasFaute }: {
       <Pressable onPress={onOuvrir} accessibilityRole="button" accessibilityLabel={`Écouter et corriger ${faute.texte}`}
         style={({ pressed }) => ({ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 6, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, fontFamily: P.demi, fontSize: 12, color: C.doux }}>verset {faute.verset} · écouter ›</Text>
+          <Text style={{ flex: 1, fontFamily: P.demi, fontSize: 13.5, color: C.doux }}>verset {faute.verset} · écouter ›</Text>
           <Text style={{ fontFamily: policeDe(riwaya), fontSize: 24, lineHeight: 46, color: encre }}>{ecrire(riwaya, faute.texte)}</Text>
         </View>
-        <Text numberOfLines={2} style={{ fontFamily: P.normal, fontSize: 13, lineHeight: 18, color: C.texte, minHeight: 36 }}>{resume(faute)}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 18, color: C.texte, minHeight: 36 }}>{resume(faute)}</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: bord }}>
         <Choix couleur={C.cobalt} onPress={vibrer(onCorrige)} label="✓ Corrigé" a11y="Marquer corrigé" />
@@ -44,7 +44,7 @@ function Choix({ couleur, onPress, label, a11y }: { couleur: string; onPress: ()
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} hitSlop={4}
       style={({ pressed }) => ({ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(20,33,61,0.06)' : 'transparent' })}>
-      <Text style={{ fontFamily: P.demi, fontSize: 13, color: couleur }}>{label}</Text>
+      <Text style={{ fontFamily: P.demi, fontSize: 14, color: couleur }}>{label}</Text>
     </Pressable>
   );
 }

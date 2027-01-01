@@ -1,10 +1,11 @@
-// Notes courtes par verset (« À savoir ») : contexte, lieu, sens d'un mot, règle, verset qui répond. Tirées des livres de recherche
+// Notes courtes par verset (« À savoir ») : contexte, lieu, sens d'un mot, règle, verset qui répond, passage
+// voisin de la Bible, signe, analyse. Tirées des livres de recherche
 // de l'auteur, chacune avec sa source (scripts/complements.py). Notées en Hafs, retrouvées dans la numérotation ouverte.
 import { versetsHafsDe } from './warsh.ts';
 import type { Riwaya } from '../lib/preferences';
 
-export type Genre = 'contexte' | 'lieu' | 'mot' | 'regle' | 'echo' | 'lecture' | 'histoire';
-export const GENRES: Record<Genre, string> = { contexte: 'Contexte', lieu: 'Lieu et traces', mot: 'Un mot', regle: 'Règle', echo: 'Ce qui lui répond', lecture: 'Bien lire', histoire: 'Récit' };
+export type Genre = 'contexte' | 'lieu' | 'mot' | 'regle' | 'echo' | 'lecture' | 'histoire' | 'ecriture' | 'signe' | 'analyse';
+export const GENRES: Record<Genre, string> = { contexte: 'Contexte', lieu: 'Lieu et traces', mot: 'Un mot', regle: 'Règle', echo: 'Ce qui lui répond', lecture: 'Bien lire', histoire: 'Récit', ecriture: 'Torah, Psaumes, Évangile', signe: 'Signe', analyse: 'Analyse' };
 export interface Note { s: number; v: number; a: number; genre: Genre; titre: string; texte: string; source: string }
 type Brute = [number, number, number, Genre, string, string, string];
 export const NOTES: Note[] = (require('./complements.json') as Brute[]).map(([s, v, a, genre, titre, texte, source]) => ({ s, v, a, genre, titre, texte, source }));

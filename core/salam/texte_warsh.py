@@ -91,6 +91,9 @@ _NAQL = _re.compile("(?:(?P<lettre>.)[\u064E\u064F\u0650](?P<muet>\u0627\u0652)?
                     "|(?P<tanwin>[\u064B-\u064D\u08F0-\u08F2][\u0627\u0649\u064A\u06D2]?[\u06ED\u06E2]?))"
                     "(?P<blanc>\u200F? +)(?P<alif>[ࡰࡲࡳࡴ]|\u0627\u0670|\u0622)")
 _NAQL_DANS_LE_MOT = _re.compile("(?<=[\u064E\u064F\u0650])[ࡰࡲࡳࡴ]")  # أَوَاَمِنَ (7:97)
+# 29:1, « أَلَٓمِّٓ اَحَسِبَ » : le nom de la lettre (« mîm ») prend la voyelle de la hamza, « alif lâm mîma hasiba ». Son signe de madd
+# cache ce naql à _NAQL. Aucune autre sourate : 3:1 (« أَلَٓمِّٓ اَ۬للَّهُ ») est une hamzat wasl
+_NAQL_LETTRES = _re.compile("\\S+\u0645\u0651\u0650\u0653 \u0870(?!\u06EC)")
 # « قُلَ اَفَاتَّخَذتُّم », « قُلَ اَبِاللَّهِ » : après la hamza de la question et son préfixe, l'alif est une hamzat wasl
 _WASL_QUESTION = _re.compile("(?<= \u064E[بف][\u064E\u0650])\u0627(?=ل|.[\u064E\u064F\u0650]?\u0651)")
 
@@ -129,9 +132,17 @@ _RARES = (
     ("\u0870\u06EC\u0644\u0651\u064F\u0627", "\u0644\u0651\u064F"),
     # 43:58, جَدَلاَ بَلْ : le petit mim du tanwin manque dans le texte
     ("\u062C\u064E\u062F\u064E\u0644\u0627\u064E \u0628", "\u062C\u064E\u062F\u064E\u0644\u0627\u064E\u06E2 \u0628"),
+    # 17:7, لِيَسُـُٔواْ : Nafi' lit « li-yasû'û » ; le « û » d'avant la hamza n'a pas de signe dans le texte (madd muttasil)
+    ("\u0644\u0650\u064A\u064E\u0633\u064F\u0640\u0654", "\u0644\u0650\u064A\u064E\u0633\u064F\u06E5\u0653\u0640\u0654"),
     # 43:18, « إِنَٰثاً ࡸَشْهِدُواْ » : Nafi' lit deux hamzas, أَأُشْهِدُواْ, et non un verbe en hamzat wasl
     ("\u0878\u064E\u0634\u0652\u0647", "\u0870\u0623\u064F\u0634\u0652\u0647"),
 )
+
+
+# « allâtî » (« celles qui ») : le Complexe l'écrit comme « allatî » (« celle qui »), sans signe pour son « â » long. Seul le mot
+# suivant les distingue. Dix fois (4:15, 4:23 trois fois, 4:34, 4:126, 12:50, 24:58, 33:50 deux fois) ; les 68 autres sont au singulier.
+_ALLATI = _re.compile("(?<=ل)(?=تِ\u06D2\u0653? (?:يَاتِينَ|أَرْضَعْنَكُمْ|فِ\u06D2 حُجُورِكُم|دَخَلْتُم|تَخَافُونَ|لَا تُوتُونَ|قَط|لَا يَرْجُونَ"
+                      "|ءَاتَيْتَ|هَاجَرْنَ))")
 
 
 _IQLAB = {"\u064E": "\u064B", "\u064F": "\u064C", "\u0650": "\u064D"}  # voyelle + petit mim = tanwin d'iqlab
@@ -156,6 +167,9 @@ _LAYL = _re.compile("(?<=[ٱ\u0627])ل(?=ي\u0652ل)")  # « ࡰ۬ليْلَ » 
 # « ana » et « lâkinna » (18:37) gardent leur alif à l'arrêt seulement. Devant une hamza qui l'allonge, le texte écrit « أَنَآ »
 _ANA = _re.compile("(?<!\\S)((?:(?:[وف]\u064E)?أ?\u064Eن\u064E|ل(?:\u0651\u064E|\u064E\u0651)\u0670ك\u0650ن(?:\u0651\u064E|\u064E\u0651))\u0627)(?!\\S)")
 _RARES_ALIF = (
+    # 11:76, 29:33 (س۬ےٓءَ), 67:28 (س۬يٓـَٔتْ) : le point au-dessus du sîn est une kasra, dite avec les lèvres arrondies (ichmam) :
+    # « sî'a », « sî'at »
+    ("\u0633\u06EC\u06D2", "\u0633\u0650\u064A"), ("\u0633\u06EC\u064A", "\u0633\u0650\u064A"),
     # 15:61 et 54:41, جَآءَ ءَالَ : la 2e hamza ne s'entend pas, « jâ'a-âla »
     ("\u0887\u0627", "\u0627\u0670"),
     # 33:4, 58:2, 65:4 : ٱلَّٰٓـِٔي, « allâ'i »
@@ -163,6 +177,8 @@ _RARES_ALIF = (
     # 16:128, وَّالذِينَ : hamzat wasl après une chadda ; v14 n'y a appris qu'un lam
     ("و\u0651\u064E\u0627لذ", "و\u0651\u064Eٱلذ"),
 )
+# Les mêmes trois mots comme v14 les a appris, sans voyelle (« sy'a ») : il les écrit ainsi 32 fois sur 43 sur des lectures justes
+_RARES_APPRIS = (("\u0633\u06EC\u06D2\u0653", "\u0633\u064A"), ("\u0633\u06EC\u064A\u0653", "\u0633\u064A"))
 _GARDE = "\uE000"  # posé après un alif long le temps de passer dans warsh.py, qui alors n'y touche plus
 
 
@@ -192,8 +208,9 @@ def pour_phonetiseur(texte: str, naql: bool = True) -> str:
 
 
 def _ecrire(texte: str, naql: bool, alifs_longs: bool = True) -> str:
-    for ecrit, lu in _RARES + (_RARES_ALIF if alifs_longs else ()):
+    for ecrit, lu in _RARES + (_RARES_ALIF if alifs_longs else _RARES_APPRIS):
         texte = texte.replace(ecrit, lu)
+    texte = _ALLATI.sub("\u0651\u064E\u0670", texte)
     t = _WASL.sub("ٱ", _TAQLIL.sub("\u064E\\1", texte))
     if naql:
         t = _IBDAL.sub(lambda m: m[1] + m[2] + ("ي" if m[1] == "\u0650" else "و"), t)
@@ -262,12 +279,19 @@ class Souffles(souffles.Souffles):
         return x
 
 
-def mots_phonetiseur(warsh, texte: str, alifs_longs: bool = True) -> Souffles:
+def mots_phonetiseur(warsh, texte: str, alifs_longs: bool = True, lettres: tuple[str, ...] = ()) -> Souffles:
     """Mots lus par le phonétiseur (warsh : module fourni avec le modèle). warsh.words règle ce qui passe d'un mot à
-    l'autre (tanwin fondu dans le mot suivant…). alifs_longs=False : pour un modèle qui a appris « kana » (alifs_longs_appris)."""
+    l'autre (tanwin fondu dans le mot suivant…). alifs_longs=False : pour un modèle qui a appris « kana » (alifs_longs_appris).
+    lettres : les mots en lettres isolées du début, dans l'écriture de Hafs (« الٓمٓ »), la seule que le phonétiseur lit lettre par
+    lettre."""
     fondus, pleins = ([m.replace(_GARDE, "") for m in warsh.phrase([w for w, _ in warsh.words(_ecrire(texte, naql, alifs_longs))])]
                       for naql in (True, False))
-    return Souffles(fondus, pleins, texte.split())
+    s = Souffles(fondus, pleins, texte.split())
+    for i, x in enumerate(lettres):
+        s[i] = s.pleins[i] = x
+    if lettres and _NAQL_LETTRES.match(texte):
+        s[1] = s[1][1:]                                             # la hamza tombe, sa voyelle reste
+    return s
 
 
 def marquer_badal(imam, ref) -> None:

@@ -1,6 +1,7 @@
 // « Premières lettres » : la sourate réduite à la première lettre de chaque verset (ou à ses deux premiers mots). On récite en ne
 // suivant que ça ; toucher une case montre le verset. Le verset qui revient sans cesse est un losange doré, et la ligne
 // s'arrête après lui : on voit d'un coup ce qu'il y a entre deux refrains.
+import { Panneau } from './Verre';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { C, P } from '../theme';
@@ -31,7 +32,7 @@ export function MemoLettres({ coran, plan, riwaya, ouvrir, reciter }: { coran: C
     return l.filter((x) => x.length);
   }, [plan, part, parts, refrain]);
   const motsDe = (v: number) => coran.verset(s, v).t;
-  const petit = { fontFamily: P.normal, fontSize: 13, lineHeight: 19, color: C.doux } as const;
+  const petit = { fontFamily: P.normal, fontSize: 14, lineHeight: 19, color: C.doux } as const;
   return (
     <View style={{ gap: 14, paddingTop: 14 }}>
       <Text style={{ fontFamily: P.normal, fontSize: 15, lineHeight: 22, color: C.texte }}>
@@ -60,19 +61,19 @@ export function MemoLettres({ coran, plan, riwaya, ouvrir, reciter }: { coran: C
                   return (
                     <Pressable key={r.v} onPress={() => setVu(actif ? null : r.v)} accessibilityRole="button" accessibilityState={{ expanded: actif }}
                       accessibilityLabel={or ? `Verset ${r.v}, refrain` : `Verset ${r.v}, commence par ${r.lettre}`}
-                      style={{ width: 46, height: 62, borderRadius: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, borderColor: actif ? C.cobalt : or ? 'transparent' : C.trait, backgroundColor: actif ? C.cobaltClair : 'transparent' }}>
+                      style={{ width: 46, height: 62, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, borderColor: actif ? C.cobalt : or ? 'transparent' : C.trait, backgroundColor: actif ? C.cobaltClair : 'transparent' }}>
                       {/* la lettre a une hauteur à elle, plus grande que sa place : Android coupait sinon le bas de ق, و, ل */}
                       <View style={{ width: 44, height: 38, alignItems: 'center', justifyContent: 'center' }}>
                         {or ? <Losange plein taille={11} couleur={OR} />
                           : <Text allowFontScaling={false} style={{ position: 'absolute', left: 0, right: 0, top: -22, height: 76, textAlign: 'center', includeFontPadding: false, fontFamily: policePrete(POLICE_LIVRE), fontSize: 29, lineHeight: 72, color: C.encre }}>{r.lettre}</Text>}
                       </View>
-                      <Text allowFontScaling={false} style={{ fontFamily: P.demi, fontSize: 11, color: or ? orTexte() : C.doux }}>{r.v}</Text>
+                      <Text allowFontScaling={false} style={{ fontFamily: P.demi, fontSize: 13, color: or ? orTexte() : C.doux }}>{r.v}</Text>
                     </Pressable>
                   );
                 })}
               </View>
               {l.some((r) => r.v === vu) && (
-                <View accessibilityLiveRegion="polite" style={{ backgroundColor: C.fondDoux, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 8, gap: 4 }}>
+                <View accessibilityLiveRegion="polite" style={{ backgroundColor: C.panneau, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 8, gap: 4 }}>
                   <TexteVerset mots={motsDe(vu!)} riwaya={riwaya} taille={24} />
                   <Pressable onPress={() => ouvrir(s, vu!)} accessibilityRole="button" hitSlop={8} style={{ paddingVertical: 4 }}>
                     <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.cobalt }}>Ouvrir le verset {vu} dans le texte</Text>
@@ -83,19 +84,19 @@ export function MemoLettres({ coran, plan, riwaya, ouvrir, reciter }: { coran: C
           ))}
         </View>
       ) : (
-        <View>
+        <Panneau filets>
           {lignes.flat().map((r) => {
             const t = motsDe(r.v), actif = vu === r.v, or = refrain.has(r.v);
             return (
               <Pressable key={r.v} onPress={() => setVu(actif ? null : r.v)} accessibilityRole="button" accessibilityState={{ expanded: actif }} accessibilityLabel={`Verset ${r.v}`}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: or && !actif ? 5 : 4, borderBottomWidth: 1, borderBottomColor: C.trait, opacity: pressed ? 0.6 : 1 })}>
-                <Text style={{ fontFamily: P.demi, fontSize: 13, color: or ? orTexte() : C.doux, width: 34 }}>{r.v}</Text>
+                <Text style={{ fontFamily: P.demi, fontSize: 14, color: or ? orTexte() : C.doux, width: 34 }}>{r.v}</Text>
                 {or && !actif ? <View style={{ flex: 1, alignItems: 'flex-end', paddingRight: 6 }}><Losange plein taille={9} couleur={OR} /></View>
                   : <TexteVerset mots={t} a={actif ? t.length : Math.min(2, t.length)} riwaya={riwaya} taille={23} style={{ flex: 1 }} />}
               </Pressable>
             );
           })}
-        </View>
+        </Panneau>
       )}
       <Action titre="Réciter avec les premiers mots" onPress={reciter} />
       <Text style={petit}>L’app cache le texte, ne laisse que le premier mot de chaque verset, et t’écoute.</Text>

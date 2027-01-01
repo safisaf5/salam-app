@@ -1,0 +1,7 @@
+<resources>
+  <style name="SalamWidgetCarte">
+    <item name="android:background">@drawable/salam_widget_carte</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:clipToOutline">true</item>
+  </style>
+</resources>

@@ -3,8 +3,9 @@
 // bonne résolution (Gollwitzer et Sheeran 2006). On finit par Al-Fatiha, pour réussir quelque chose dès la première minute.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Verre, Zellige } from '../composants/Verre';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, P } from '../theme';
 import { choisirLectureAuto, choisirRiwaya, choisirSourate, useRiwaya, type Riwaya, useTheme } from '../lib/preferences';
 import { AVIS, AVIS_AR } from '../donnees/credits';
@@ -20,7 +21,7 @@ const MINUTES = [5, 10, 15, 20];
 function Choix({ actif, titre, texte, onPress }: { actif: boolean; titre: string; texte?: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: actif }}
-      style={{ borderRadius: 14, borderWidth: 1.5, borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.fond, padding: 14, gap: 4 }}>
+      style={{ borderRadius: 24, borderWidth: actif ? 2 : 1, borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.panneau, padding: actif ? 17 : 18, gap: 4 }}>
       <Text style={{ fontFamily: P.demi, fontSize: 16, color: actif ? C.cobalt : C.encre }}>{titre}</Text>
       {texte ? <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux }}>{texte}</Text> : null}
     </Pressable>
@@ -30,6 +31,7 @@ function Choix({ actif, titre, texte, onPress }: { actif: boolean; titre: string
 export default function Accueil() {
   useTheme();   // le thème change sans démonter la pile : l'écran se redessine avec les nouvelles couleurs
   const [etape, setEtape] = useState(0);
+  const { width } = useWindowDimensions(), insets = useSafeAreaInsets();
   const riwaya = useRiwaya();
   const h = useHabitude();
   const [inconnue, setInconnue] = useState(false);
@@ -47,10 +49,10 @@ export default function Accueil() {
       <Text style={{ fontFamily: P.normal, fontSize: 16, lineHeight: 23, color: C.texte }}>
         Tu récites à voix haute, l’app t’écoute sur le téléphone et te montre mot à mot ce qui est juste et ce qui est à reprendre. Ta voix reste sur ton téléphone.
       </Text>
-      <Text style={{ fontFamily: P.demi, fontSize: 13, color: C.doux, marginTop: 12 }}>À savoir</Text>
+      <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.doux, marginTop: 12 }}>À savoir</Text>
       <Text style={{ fontFamily: P.normal, fontSize: 15, lineHeight: 22, color: C.texte }}>{AVIS}</Text>
       <Text style={{ fontSize: 16, lineHeight: 26, color: C.texte, writingDirection: 'rtl', textAlign: 'right' }}>{AVIS_AR}</Text>
-      <Text style={{ fontFamily: P.demi, fontSize: 13, color: C.doux, marginTop: 12 }}>Ta lecture</Text>
+      <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.doux, marginTop: 12 }}>Ta lecture</Text>
       {([['hafs', 'Hafs ‘an ‘Asim', 'La plus répandue (Orient, Asie, Europe).'], ['warsh', 'Warsh ‘an Nafi‘', 'Lue surtout au Maghreb et en Afrique de l’Ouest.']] as [Riwaya, string, string][]).map(([v, t, x]) => (
         <Choix key={v} actif={!inconnue && riwaya === v} titre={t} texte={x} onPress={() => { setInconnue(false); choisirRiwaya(v); }} />
       ))}
@@ -72,19 +74,19 @@ export default function Accueil() {
           const actif = ancre === a.v;
           return (
             <Pressable key={a.v} onPress={() => changerHabitude({ ancre: a.v as Ancre, heure: a.heure })} accessibilityRole="radio" accessibilityState={{ checked: actif }}
-              style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.fond }}>
-              <Text style={{ fontFamily: P.demi, fontSize: 14, color: actif ? C.cobalt : C.encre }}>{a.nom}</Text>
+              style={{ paddingHorizontal: 18, minHeight: 44, justifyContent: 'center', borderRadius: 22, borderWidth: 1.5, borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.panneau }}>
+              <Text style={{ fontFamily: P.demi, fontSize: 15, color: actif ? C.cobalt : C.encre }}>{a.nom}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Text style={{ fontFamily: P.demi, fontSize: 13, color: C.doux, marginTop: 8 }}>Combien de minutes</Text>
+      <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.doux, marginTop: 8 }}>Combien de minutes</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {MINUTES.map((m) => {
           const actif = (h.minutes ?? 5) === m;
           return (
             <Pressable key={m} onPress={() => changerHabitude({ minutes: m })} accessibilityRole="radio" accessibilityState={{ checked: actif }}
-              style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', borderWidth: 1.5, borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.fond }}>
+              style={{ flex: 1, minHeight: 46, justifyContent: 'center', borderRadius: 23, alignItems: 'center', borderWidth: 1.5, borderColor: actif ? C.cobalt : C.trait, backgroundColor: actif ? C.cobaltClair : C.panneau }}>
               <Text style={{ fontFamily: P.demi, fontSize: 15, color: actif ? C.cobalt : C.encre }}>{m} min</Text>
             </Pressable>
           );
@@ -94,7 +96,7 @@ export default function Accueil() {
         texte={`Une notification vers ${ANCRES.find((a) => a.v === ancre)!.heure} h. L’heure se change dans les réglages.`}
         onPress={async () => { if (!h.ancre) changerHabitude({ ancre, heure: ANCRES.find((a) => a.v === ancre)!.heure }); if (!(await activerRappelHabitude(!h.rappel))) Alert.alert('Notifications refusées', 'Autorise-les dans Réglages › Salam › Notifications.'); }} />
       <Text style={{ fontFamily: P.normal, fontSize: 15, lineHeight: 22, color: C.texte, marginTop: 8 }}>
-        Pour commencer : Al-Fatiha. Pose le téléphone à 30 cm, touche le micro bleu en bas et récite d’une voix normale. Les mots justes passent en bleu.
+        Pour commencer : Al-Fatiha. Pose le téléphone à 30 cm, touche le micro en bas et récite d’une voix normale. Les mots justes changent de couleur, les fautes passent en rouge.
       </Text>
     </>,
   ];
@@ -102,23 +104,24 @@ export default function Accueil() {
   const peutContinuer = etape !== 1 || !!h.objectif;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }}>
+      <Zellige largeur={width} hauteur={insets.top + 62} voile={insets.top + 8} />
+      <Verre rayon={22} style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 14, marginTop: 2, marginBottom: 16, minHeight: 44, paddingHorizontal: 18, gap: 6 }}>
         {ecrans.map((_, i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= etape ? C.cobalt : C.trait }} />)}
         <Pressable onPress={() => finir(false)} hitSlop={10} style={{ marginLeft: 10 }} accessibilityRole="button">
-          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 14, color: C.doux }}>Passer</Text>
+          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 15, color: C.encre }}>Passer</Text>
         </Pressable>
-      </View>
-      <ScrollView key={etape} contentContainerStyle={{ padding: 20, gap: 12 }}>{ecrans[etape]}</ScrollView>
+      </Verre>
+      <ScrollView key={etape} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20, gap: 12 }}>{ecrans[etape]}</ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, padding: 20 }}>
         {etape > 0 && (
           <Pressable onPress={() => setEtape(etape - 1)} accessibilityRole="button"
-            style={{ height: 52, paddingHorizontal: 20, borderRadius: 14, borderWidth: 1.5, borderColor: C.trait, justifyContent: 'center' }}>
+            style={{ height: 54, paddingHorizontal: 24, borderRadius: 27, borderWidth: 1.5, borderColor: C.trait, justifyContent: 'center' }}>
             <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 16, color: C.encre }}>Retour</Text>
           </Pressable>
         )}
         <Pressable disabled={!peutContinuer} onPress={() => (derniere ? finir(true) : setEtape(etape + 1))} accessibilityRole="button"
-          style={{ flex: 1, height: 52, borderRadius: 14, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center', opacity: peutContinuer ? 1 : 0.4 }}>
+          style={{ flex: 1, height: 54, borderRadius: 27, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center', opacity: peutContinuer ? 1 : 0.4 }}>
           <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: P.demi, fontSize: 16, color: C.sombre ? C.fond : '#fff' }}>{derniere ? 'Réciter Al-Fatiha' : 'Continuer'}</Text>
         </Pressable>
       </View>

@@ -1,16 +1,14 @@
 import { router } from 'expo-router';
 // Récap de fin de prière : combien de rak‘a, ce qui a été récité, les paroles reconnues et les fautes.
 // Une faute se réécoute d'un geste ; « Voir » ouvre la sourate, où elle reste en rouge jusqu'à ce qu'on la reprenne.
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, P, policeDe } from '../theme';
-import { ecrire } from '../lib/polices';
+import { TexteVerset } from './TexteVerset';
+import { Action, Feuille } from './Marge';
+import { Pressable, Text, View } from 'react-native';
+import { C, P } from '../theme';
 import { LecteurFlottant } from './Lecteur';
-import { POLICE_LIVRE, versQPC } from './Livre';
 import type { BilanPriere, FautePriere } from '../lib/recitation';
 import { jouer } from '../lib/lecture';
-import { Fermer, Lecture } from './icones';
-import { SENS } from './Marge';
+import { Lecture } from './icones';
 
 const SOURATES: { n: number; nom: string }[] = require('../donnees/sourates.json');
 const nom = (s: number) => SOURATES[s - 1]?.nom ?? `Sourate ${s}`;
@@ -46,7 +44,6 @@ function titre(b: BilanPriere) {
 }
 
 export function RecapPriere({ bilan, onFermer, onVoir }: { bilan: BilanPriere; onFermer: () => void; onVoir: (s: number) => void }) {
-  const insets = useSafeAreaInsets();
   const hafs = (bilan.riwaya ?? 'hafs') === 'hafs';   // Warsh : sa police, sans la conversion vers la police du Complexe (Hafs)
   const graves = bilan.fautes.filter((f) => !f.ok);
   const conseils = bilan.fautes.filter((f) => f.ok);
@@ -59,21 +56,12 @@ export function RecapPriere({ bilan, onFermer, onVoir }: { bilan: BilanPriere; o
   };
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" supportedOrientations={SENS} onRequestClose={onFermer}>
-      <View style={{ flex: 1, backgroundColor: C.fond, paddingLeft: insets.left, paddingRight: insets.right }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8 }}>
-          <Text style={{ flex: 1, fontFamily: P.gras, fontSize: 26, color: C.encre }}>
-            {titre(bilan)}
-          </Text>
-          <Pressable onPress={onFermer} hitSlop={12} accessibilityRole="button" accessibilityLabel="Fermer"><Fermer couleur={C.encre} /></Pressable>
-        </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 22 }}>
+    <Feuille plein titre={titre(bilan)} sur={`Durée : ${duree(bilan.fin - bilan.debut)}`} onFermer={onFermer} gap={22} pied={<View style={{ paddingHorizontal: 12, paddingBottom: 8 }}><LecteurFlottant enLigne /></View>}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Chiffre n={bilan.rakaat} legende="rak‘a" couleur={C.cobalt} />
             <Chiffre n={graves.length} legende={graves.length > 1 ? 'fautes' : 'faute'} couleur={graves.length ? C.faute : C.cobalt} />
             <Chiffre n={conseils.length} legende={conseils.length > 1 ? 'conseils' : 'conseil'} couleur={C.conseilTexte} />
           </View>
-          <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux, marginTop: -10 }}>Durée : {duree(bilan.fin - bilan.debut)}</Text>
 
           <Section titre="Récité">
             {rakaat.map((k) => {
@@ -83,7 +71,7 @@ export function RecapPriere({ bilan, onFermer, onVoir }: { bilan: BilanPriere; o
                 <View key={k} style={{ flexDirection: 'row', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.trait }}>
                   <Text style={{ width: 64, fontFamily: P.demi, fontSize: 15, color: C.doux }}>Rak‘a {k}</Text>
                   <Text style={{ flex: 1, fontFamily: P.normal, fontSize: 15, color: C.encre, lineHeight: 22 }}>
-                    {ps.map((p) => `${nom(p.s)} ${p.v1 === p.v2 ? p.v1 : `${p.v1}–${p.v2}`}`).join(', ')}
+                    {ps.map((p) => `${nom(p.s)} ${p.v1 === p.v2 ? p.v1 : `${p.v1}-${p.v2}`}`).join(', ')}
                   </Text>
                 </View>
               );
@@ -104,22 +92,17 @@ export function RecapPriere({ bilan, onFermer, onVoir }: { bilan: BilanPriere; o
                       {[...f.remarques, ...f.conseils].join(' · ') || 'mot à revoir'}
                     </Text>
                   </View>
-                  <Text style={{ fontFamily: hafs ? POLICE_LIVRE : policeDe('warsh'), fontSize: 26, lineHeight: 52, color: f.ok ? C.conseilTexte : C.faute }}>{hafs ? versQPC(f.texte) : ecrire('warsh', f.texte)}</Text>
+                  <TexteVerset mots={[f.texte]} riwaya={hafs ? 'hafs' : 'warsh'} taille={26} style={{ color: f.ok ? C.conseilTexte : C.faute }} />
                 </View>
               ))}
-              <Pressable onPress={() => onVoir(bilan.fautes[0].s)} accessibilityRole="button"
-                style={({ pressed }) => ({ marginTop: 14, height: 50, borderRadius: 14, backgroundColor: C.cobalt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-                <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.sombre ? C.fond : '#fff' }}>Reprendre dans le texte</Text>
-              </Pressable>
+              <View style={{ height: 14 }} />
+              <Action titre="Reprendre dans le texte" onPress={() => onVoir(bilan.fautes[0].s)} />
             </Section>
           ) : (
             <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.cobalt }}>Aucune faute entendue dans le Coran récité.</Text>
           )}
 
-          <Pressable onPress={() => { onFermer(); setTimeout(() => router.push('/historique'), 350); }} accessibilityRole="button"
-            style={({ pressed }) => ({ marginTop: 6, height: 46, borderRadius: 14, borderWidth: 1.5, borderColor: C.cobalt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-            <Text style={{ fontFamily: P.demi, fontSize: 15, color: C.cobalt }}>Réécouter la prière dans l’historique</Text>
-          </Pressable>
+          <Action contour titre="Réécouter la prière" onPress={() => { onFermer(); setTimeout(() => router.push('/historique'), 350); }} />
 
           {formules.length ? (
             <Section titre="Paroles reconnues">
@@ -132,16 +115,13 @@ export function RecapPriere({ bilan, onFermer, onVoir }: { bilan: BilanPriere; o
               </View>
             </Section>
           ) : null}
-        </ScrollView>
-      </View>
-      <LecteurFlottant bas={34} />
-    </Modal>
+    </Feuille>
   );
 }
 
 function Chiffre({ n, legende, couleur }: { n: number; legende: string; couleur: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: C.fondDoux, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 14 }}>
+    <View style={{ flex: 1, backgroundColor: C.fondDoux, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}>
       <Text style={{ fontFamily: P.gras, fontSize: 30, color: couleur }}>{n}</Text>
       <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>{legende}</Text>
     </View>

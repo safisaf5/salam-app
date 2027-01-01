@@ -1,0 +1,19 @@
+<!-- les textes écrits ici sont ceux de l’aperçu, dans le choix des widgets ; Vues.kt les remplace tous -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" style="@style/SalamWidgetCarte"
+  android:layout_width="match_parent" android:layout_height="match_parent">
+  <include layout="@layout/salam_widget_bande" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"
+    android:paddingStart="@dimen/salam_widget_marge" android:paddingEnd="@dimen/salam_widget_marge"
+    android:paddingTop="@dimen/salam_widget_marge_haut" android:paddingBottom="@dimen/salam_widget_marge_bas">
+    <LinearLayout android:id="@+id/salam_widget_tete" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="2dp" android:orientation="horizontal">
+      <TextView android:id="@+id/salam_widget_etiquette" style="@style/SalamWidgetEtiquette" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:text="@string/salam_widget_verset" />
+      <TextView android:id="@+id/salam_widget_reference" style="@style/SalamWidgetTexte" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="Ash-Sharh 94:5" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+      <ImageView android:id="@+id/salam_widget_arabe" style="@style/SalamWidgetArabe" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/salam_widget_exemple" />
+      <TextView android:id="@+id/salam_widget_fr" style="@style/SalamWidgetTexte" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:ellipsize="end" android:textSize="15sp"
+        android:text="À côté de la difficulté est, certes, une facilité !" />
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

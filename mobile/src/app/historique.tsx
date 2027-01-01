@@ -1,11 +1,11 @@
 // Historique : toutes les séances (récitation et prière) gardées sur le téléphone, avec leur audio. Une séance s'ouvre
 // pour l'écouter d'un trait, ou souffle par souffle, avec les fautes, les conseils et les avis déjà donnés.
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Panneau } from '../composants/Verre';
+import { TexteVerset } from '../composants/TexteVerset';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { C, P, policeDe } from '../theme';
-import { ecrire } from '../lib/polices';
+import { C, P } from '../theme';
 import { LecteurFlottant } from '../composants/Lecteur';
 import { Chevron, Lecture } from '../composants/icones';
 import { audioComplet, audioDe, lireSeance, supprimerSeance, tailleHistorique, useSeances, type ResumeH, type SeanceH, type SouffleH } from '../lib/historique';
@@ -46,7 +46,7 @@ function Ligne({ r, onPress }: { r: ResumeH; onPress: () => void }) {
     <Pressable onPress={onPress} accessibilityRole="button"
       style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.trait, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.55 : 1 })}>
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ fontFamily: P.demi, fontSize: 13, color: orTexte() }}>{quand(r.debut)} · {r.mode === 'priere' ? 'Prière' : 'Récitation'} · {duree(r.duree)}</Text>
+        <Text style={{ fontFamily: P.demi, fontSize: 14, color: orTexte() }}>{quand(r.debut)} · {r.mode === 'priere' ? 'Prière' : 'Récitation'} · {duree(r.duree)}</Text>
         <Text style={{ fontFamily: P.demi, fontSize: 17, color: C.encre }}>{titre}</Text>
         <Text style={{ fontFamily: P.normal, fontSize: 14, color: r.fautes ? C.fauteTexte : C.doux }}>
           {r.mots ? `${r.mots} mot${r.mots > 1 ? 's' : ''} · ${r.fautes ? `${r.fautes} faute${r.fautes > 1 ? 's' : ''}` : 'aucune faute'}${r.conseils ? ` · ${r.conseils} conseil${r.conseils > 1 ? 's' : ''}` : ''}` : 'rien de reconnu'}
@@ -66,16 +66,12 @@ function Souffle({ x, s, avis }: { x: SeanceH; s: SouffleH; avis: Map<string, st
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <BoutonLecture onPress={() => jouer(audioDe(x.id, s))} label={`Écouter ce passage, ${titre}`} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: P.demi, fontSize: 15, color: s.mots || s.formule ? C.encre : C.pale }}>{titre}</Text>
-          <Text style={{ fontFamily: P.normal, fontSize: 12, color: C.doux }}>{temps(Math.max(0, s.t))} · {duree(s.duree)}</Text>
+          <Text style={{ fontFamily: P.demi, fontSize: 15, color: s.mots || s.formule ? C.encre : C.doux }}>{titre}</Text>
+          <Text style={{ fontFamily: P.normal, fontSize: 13.5, color: C.doux }}>{temps(Math.max(0, s.t))} · {duree(s.duree)}</Text>
         </View>
       </View>
       {s.mots && s.mots.length > 0 && (
-        <Text style={{ fontFamily: policeDe(x.riwaya), fontSize: 22, lineHeight: 44, textAlign: 'right', writingDirection: 'rtl', color: C.texte }}>
-          {s.mots.map((m, i) => (
-            <Text key={i} style={{ color: !m.ok ? C.faute : m.conseil ? C.conseilTexte : C.texte }}>{ecrire(x.riwaya, m.texte) + ' '}</Text>
-          ))}
-        </Text>
+        <TexteVerset mots={s.mots.map((m) => m.texte)} riwaya={x.riwaya === 'warsh' ? 'warsh' : 'hafs'} taille={22} couleurs={s.mots.map((m) => (!m.ok ? C.faute : m.conseil ? C.conseilTexte : undefined))} />
       )}
       {fautes.map((m, i) => {
         const a = s.id ? avis.get(`${s.id}#${m.place}`) : undefined;
@@ -86,10 +82,10 @@ function Souffle({ x, s, avis }: { x: SeanceH; s: SouffleH; avis: Map<string, st
               {m.debut != null && m.fin != null && (
                 <BoutonLecture onPress={() => jouer(audioDe(x.id, s), Math.max(0, m.debut! - 0.4), m.fin! + 0.4)} label={`Écouter le mot ${m.texte}`} />
               )}
-              <Text style={{ flex: 1, fontFamily: policeDe(x.riwaya), fontSize: 22, lineHeight: 40, textAlign: 'right', color: m.ok ? C.conseilTexte : C.fauteTexte }}>{ecrire(x.riwaya, m.texte)}</Text>
+              <TexteVerset mots={[m.texte]} riwaya={x.riwaya === 'warsh' ? 'warsh' : 'hafs'} taille={23} style={{ flex: 1, color: m.ok ? C.conseilTexte : C.fauteTexte }} />
             </View>
             {[...m.remarques, ...m.conseils].map((t, k) => <Text key={k} style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.texte }}>{t}</Text>)}
-            {a && <Text style={{ fontFamily: P.demi, fontSize: 13, color: C.doux }}>{a === 'faute' ? 'Ton avis : c’était bien une faute' : 'Ton avis : pas une faute'}</Text>}
+            {a && <Text style={{ fontFamily: P.demi, fontSize: 14, color: C.doux }}>{a === 'faute' ? 'Ton avis : c’était bien une faute' : 'Ton avis : pas une faute'}</Text>}
           </View>
         );
       })}
@@ -110,10 +106,10 @@ function Detail({ id, onRetour }: { id: string; onRetour: () => void }) {
     { text: 'Supprimer', style: 'destructive', onPress: () => { supprimerSeance(id); onRetour(); } },
   ]);
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 48, gap: 12 }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 48, gap: 12 }}>
       <Text style={{ fontFamily: P.normal, fontSize: 14, color: C.doux }}>{quand(x.debut)} · {x.mode === 'priere' ? `Prière${x.rakaat ? `, ${x.rakaat} rak‘a` : ''}` : 'Récitation'} · {x.riwaya === 'warsh' ? 'Warsh' : 'Hafs'}</Text>
       <Pressable onPress={() => { const u = audioComplet(id); if (u) jouer(u); }} accessibilityRole="button"
-        style={({ pressed }) => ({ backgroundColor: pressed ? C.cobalt : C.encre, borderRadius: 8, paddingHorizontal: 16, height: 52, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
+        style={({ pressed }) => ({ backgroundColor: C.cobalt, opacity: pressed ? 0.85 : 1, borderRadius: 27, paddingHorizontal: 20, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
         <Lecture taille={16} />
         <Text style={{ fontFamily: P.demi, fontSize: 16, color: C.sombre ? C.fond : '#fff' }}>Écouter toute la séance ({duree(total)})</Text>
       </Pressable>
@@ -131,22 +127,24 @@ export default function Historique() {
   useTheme();   // le thème change sans démonter la pile : l'écran se redessine avec les nouvelles couleurs
   const seances = useSeances();
   const [ouverte, setOuverte] = useState<string | null>(null);
+  // Android : le bouton retour revient à la liste avant de fermer l'écran
+  useEffect(() => { if (!ouverte) return; const a = BackHandler.addEventListener('hardwareBackPress', () => { setOuverte(null); return true; }); return () => a.remove(); }, [ouverte]);
   const place = useMemo(() => tailleHistorique(), [seances]);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['top', 'left', 'right']}>
-      <EnTete titre="Historique" ar="السِّجِلّ" onFermer={() => fermerEcran()} avant={ouverte ? (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.fondMenu }} edges={['top', 'left', 'right']}>
+      <EnTete titre="Mes séances" ar="السِّجِلّ" onFermer={() => fermerEcran()} avant={ouverte ? (
         <Pressable onPress={() => setOuverte(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Retour à la liste" style={{ marginBottom: 8 }}>
           <View style={{ transform: [{ rotate: '90deg' }] }}><Chevron taille={22} couleur={C.cobalt} /></View>
         </Pressable>
       ) : undefined} />
       {ouverte ? <Detail id={ouverte} onRetour={() => setOuverte(null)} /> : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 48 }}>
-          <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux, paddingBottom: 6 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 48 }}>
+          <Text style={{ fontFamily: P.normal, fontSize: 14, lineHeight: 20, color: C.doux, paddingHorizontal: 6, paddingBottom: 12 }}>
             {seances.length
               ? `Tes séances, avec ta voix et les corrections. Tout reste sur le téléphone (${(place / 1e6).toFixed(0)} Mo).`
               : 'Tes récitations et tes prières apparaîtront ici, avec ta voix et les corrections, pour les réécouter.'}
           </Text>
-          {seances.map((r) => <Ligne key={r.id} r={r} onPress={() => setOuverte(r.id)} />)}
+          {seances.length > 0 && <Panneau>{seances.map((r) => <Ligne key={r.id} r={r} onPress={() => setOuverte(r.id)} />)}</Panneau>}
         </ScrollView>
       )}
       <LecteurFlottant bas={34} />

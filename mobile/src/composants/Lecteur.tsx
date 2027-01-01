@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { C, P } from '../theme';
+import { Verre } from './Verre';
 import { arreterLecture, basculerPause, chercherLecture, useLecture } from '../lib/lecture';
 
-const VERRE = isLiquidGlassAvailable();
 const temps = (x: number) => `${Math.floor(Math.max(0, x) / 60)}:${String(Math.floor(Math.max(0, x) % 60)).padStart(2, '0')}`;
 
 const surCobalt = () => (C.sombre ? C.fond : '#fff');
@@ -42,10 +41,10 @@ export function LecteurFlottant({ bas = 24, enLigne = false }: { bas?: number; e
       </Pressable>
       <View style={{ flex: 1, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: P.demi, fontSize: 14, color: C.encre }}>
-            {l.charge ? 'Chargement…' : l.pause ? `En pause · ${titre}` : titre}
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: P.demi, fontSize: 15, color: C.encre }}>
+            {l.charge ? 'Chargement…' : l.pause ? `En pause, ${titre}` : titre}
           </Text>
-          {!l.charge && <Text style={{ fontFamily: P.normal, fontSize: 12, color: C.doux, fontVariant: ['tabular-nums'] }}>{temps(ecoule)} / {temps(total)}</Text>}
+          {!l.charge && <Text style={{ fontFamily: P.normal, fontSize: 13.5, color: C.doux, fontVariant: ['tabular-nums'] }}>{temps(ecoule)} / {temps(total)}</Text>}
         </View>
         <Pressable onLayout={(e) => setLargeur(e.nativeEvent.layout.width || 1)} hitSlop={{ top: 12, bottom: 12 }}
           onPress={(e) => !l.charge && chercherLecture(l.debut + (e.nativeEvent.locationX / largeur) * total)}
@@ -58,7 +57,7 @@ export function LecteurFlottant({ bas = 24, enLigne = false }: { bas?: number; e
         </Pressable>
       </View>
       <Pressable onPress={arreterLecture} hitSlop={8} accessibilityRole="button" accessibilityLabel="Arrêter la lecture"
-        style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <IconeStop />
       </Pressable>
     </View>
@@ -66,10 +65,7 @@ export function LecteurFlottant({ bas = 24, enLigne = false }: { bas?: number; e
 
   return (
     <View pointerEvents="box-none" style={enLigne ? { marginHorizontal: 12 } : { position: 'absolute', left: 12, right: 12, bottom: bas, zIndex: 20 }}>
-      {VERRE
-        ? <GlassView glassEffectStyle="regular" isInteractive colorScheme={C.sombre ? 'dark' : 'light'} style={{ borderRadius: 30, overflow: 'hidden' }}>{contenu}</GlassView>
-        : <View style={{ borderRadius: 30, backgroundColor: C.fond, borderWidth: 1, borderColor: C.trait,
-            shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>{contenu}</View>}
+      <Verre rayon={32} teinte={C.sombre ? 'rgba(40,64,98,0.8)' : 'rgba(255,255,255,0.72)'}>{contenu}</Verre>
     </View>
   );
 }
