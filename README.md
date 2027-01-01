@@ -57,6 +57,41 @@ shasum -a 256 Salam-1.2.9.apk
 
 Stay online the first time: the app downloads the Quran fonts. After that, reciting and being corrected works offline. To read the whole mushaf offline: Réglages, Mise en page, Livre, « Télécharger tout le mushaf » (about 190 MB).
 
+## Compared with other models
+
+Measured on 1 January 2027 on the same recordings for every model, each with its published settings. Salam: app 1.2.9 at level 5, the strictest. Tilawa: with its pronunciation option, which is off by default. Muaalem: its version for phones, judged with the HisnLabs rules because it only writes the sounds it hears.
+
+| Task | Measured on | **Salam 1.2.9** | [tilawa](https://github.com/yazinsai/tilawa) 3.2.0 | [HisnLabs v2](https://huggingface.co/Hisnlabs/tajweed-v2) | [Muaalem FastConformer](https://huggingface.co/obadx/muaalem-fastconformer-base-v1) |
+|---|---|---|---|---|---|
+| Correct words flagged by mistake, per 1,000 | 320 recordings from phones, 2,948 words | 98 | 11 | 166 | 86 |
+| Correct words flagged by mistake, per 1,000 | 16 professional reciters, 556 words | 77 | 11 | 124 | 54 |
+| Wrong letters found | QuranMB, 522 mistakes read on purpose | 68% | 14% | 68% | 57% |
+| Wrong vowels found | QuranMB, 157 mistakes read on purpose | 59% | 31% | 66% | 70% |
+| Correct words flagged by mistake, per 1,000 | QuranMB, 2,243 words | 228 | 49 | 272 | 115 |
+| Missing ghunna found | qdat, 40 students' mistakes | 50% | 5% | 75% | 68% |
+| Missing ikhfa found | qdat, 93 students' mistakes | 34% | 12% | 41% | 46% |
+| Missing qalqalah found | qdat, 34 students' mistakes, one word | 59% | 56% | 91% | 94% |
+| Long madd cut short, found | 46 edited recordings | 74% | 2% | 100% | 100% |
+| Skipped ayah reported | 26 edited recordings | no | 26 of 26 | no | no |
+| Warsh: correct words flagged by mistake, per 1,000 | 2 reciters, 661 words | 41 | Hafs only | 112 | Hafs only |
+| Files to download, Hafs | model, and text for the first two | 38 MB | 42 MB | 23 MB | 121 MB |
+
+These projects do not do the same job, so there is no overall score.
+
+- **Salam gives many more false alarms than tilawa**: 7 to 9 times more on the first two lines. The app starts at level 1, which only judges words and flags 3 correct words per 1,000 on phones. Tilawa is made to follow the reciter and catch memorization mistakes, and it also reports skipped ayahs, which Salam does not.
+- **Salam finds more pronunciation mistakes than tilawa**, except qalqalah, where the gap is not clear.
+- **Muaalem does better than Salam on ghunna, ikhfa, qalqalah and vowels**, with no more false alarms on phones. Salam finds more wrong letters.
+- **Salam gives fewer false alarms than HisnLabs, the model it comes from**, but it lost part of its ghunna and qalqalah.
+
+Read these numbers with care:
+
+- Nobody checked the phone recordings, and nobody listened to the audio again. Some “false alarms” are real mistakes, for every model.
+- Salam's qalqalah threshold was chosen on half of the qdat voices: the line above only counts the other half. HisnLabs tuned its madd timing on qdat, and Muaalem's author also made qdat.
+- The madds were shortened by editing, with the help of HisnLabs. This favours HisnLabs, and maybe Salam and Muaalem.
+- The two Warsh reciters were used to choose Salam's Warsh model. Tilawa and Muaalem may have been trained on recordings close to the phone set.
+- Some groups are small. A gap of a few points means nothing.
+- The author of Salam also contributes to tilawa.
+
 ## Rights and privacy
 
 Texts, fonts, voices, models and software: [CREDITS.md](CREDITS.md). What the app does with your data: [PRIVACY.md](PRIVACY.md).
